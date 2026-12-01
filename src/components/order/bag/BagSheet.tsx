@@ -10,7 +10,7 @@ import { copy } from '@/theme/copy'
 import { Mustache } from '@/theme/motifs'
 
 import { useBag } from './BagProvider'
-import { checkoutPath } from './checkoutClient'
+import { checkoutPath, prefetchQuote } from './checkoutClient'
 import { Stepper } from './Stepper'
 
 const money = (cents: number) => formatPrice(cents / 100)
@@ -29,6 +29,12 @@ export default function BagSheet({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     dialog.current?.showModal()
   }, [])
+  // Price the bag while it's on screen, so the checkout opens with its total.
+  useEffect(() => {
+    if (!lines.length) return
+    const timer = setTimeout(() => prefetchQuote(lines), 600)
+    return () => clearTimeout(timer)
+  }, [lines])
 
   const close = () => dialog.current?.close()
   const onMenu = pathname === '/menu' || pathname.startsWith('/menu/')
@@ -95,7 +101,12 @@ export default function BagSheet({ onClose }: { onClose: () => void }) {
               <span className="text-small text-ink-muted">{copy.bag.subtotalLine(count)}</span>
               <span className="font-display text-2xl tabular-nums">{money(subtotalCents)}</span>
             </div>
-            <Link href={checkoutPath} onClick={close} className="btn btn-red min-h-14 w-full text-lg">
+            <Link
+              href={checkoutPath}
+              onClick={close}
+              onPointerDown={() => prefetchQuote(lines)}
+              className="btn btn-red min-h-14 w-full text-lg"
+            >
               {copy.bag.checkout}
             </Link>
             {onMenu ? (

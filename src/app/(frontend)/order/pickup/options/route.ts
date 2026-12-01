@@ -7,9 +7,10 @@ import { CardError, type CardProduct } from '@/lib/pickup-card/types'
 
 /**
  * GET /order/pickup/options → every dish sold online, with Clover prices and
- * choices. The browser loads it once per visit, so Add opens instantly. A
- * short shared cache keeps Clover out of most visits; the checkout re-prices
- * the bag live before anyone pays.
+ * choices. The browser loads it once per visit, so Add opens instantly. The
+ * shared cache answers every visit at once and refreshes from Clover behind
+ * it (a day's stale copy beats a 2-3 s wait on a quiet site); the checkout
+ * re-prices the bag live before anyone pays, so a stale price never charges.
  */
 export async function GET(request: Request) {
   try {
@@ -21,7 +22,7 @@ export async function GET(request: Request) {
     })
     return Response.json(
       { products },
-      { headers: { 'Cache-Control': 'public, max-age=0, s-maxage=30, stale-while-revalidate=300' } },
+      { headers: { 'Cache-Control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=86400' } },
     )
   } catch (error) {
     const status = error instanceof CardError ? error.status : 503
@@ -35,7 +36,7 @@ export async function GET(request: Request) {
 let memo: { at: number; products: Promise<CardProduct[]> } | null = null
 
 function cached(load: () => Promise<CardProduct[]>) {
-  if (memo && Date.now() - memo.at < 30_000) return memo.products
+  if (memo && Date.now() - memo.at < 60_000) return memo.products
   const products = load()
   memo = { at: Date.now(), products }
   products.catch(() => {

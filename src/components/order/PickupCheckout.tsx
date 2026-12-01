@@ -10,7 +10,7 @@ import { copy } from '@/theme/copy'
 
 import { useBag } from './bag/BagProvider'
 import { PickupCardFields, type TokenizePickupCard } from './PickupCardFields'
-import { attempts, type CheckoutError, DETAILS_KEY, donePath, postCheckout } from './bag/checkoutClient'
+import { attempts, type CheckoutError, DETAILS_KEY, donePath, postCheckout, quoteKey, takeQuote } from './bag/checkoutClient'
 import { PickupProgress } from './PickupProgress'
 
 const money = (cents: number) => formatPrice(cents / 100)
@@ -31,7 +31,7 @@ type Props = { client: CardClient; timeZone: string; place: Place }
 export function PickupCheckout({ client, timeZone, place }: Props) {
   const router = useRouter()
   const { lines, ready, dispatch, contact, openBag, subtotalCents, count, prepMinutes } = useBag()
-  const key = JSON.stringify(lines.map(({ optionId, modifierIds, quantity }) => ({ optionId, modifierIds, quantity })))
+  const key = quoteKey(lines)
   const [quote, setQuote] = useState<{ key: string; value: Quote } | null>(null)
   const [quoteError, setQuoteError] = useState<{ key: string; message: string; code?: string } | null>(null)
   const [requote, setRequote] = useState(0)
@@ -83,9 +83,12 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
   useEffect(() => {
     if (!ready || key === '[]') return
     const controller = new AbortController()
+    // Priced already while the bag drawer was open: no wait.
+    const early = takeQuote<Quote>(key)
     const timer = setTimeout(() => {
-      postCheckout<Quote>('/quote', { lines: JSON.parse(key) }, controller.signal)
+      ;(early ?? postCheckout<Quote>('/quote', { lines: JSON.parse(key) }, controller.signal))
         .then((value) => {
+          if (controller.signal.aborted) return
           setQuote({ key, value })
           setQuoteError(null)
         })
@@ -100,7 +103,7 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
           }
           setQuoteError({ key, message: e.message, code: e.code })
         })
-    }, 150)
+    }, early ? 0 : 150)
     return () => {
       clearTimeout(timer)
       controller.abort()

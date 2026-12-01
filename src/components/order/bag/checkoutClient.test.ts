@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { attempts, postCheckout, withTimeout } from './checkoutClient'
+import { attempts, postCheckout, withTimeout, prefetchQuote, quoteKey, takeQuote } from './checkoutClient'
 
 function fakeSession() {
   const data = new Map<string, string>()
@@ -59,5 +59,21 @@ describe('postCheckout', () => {
       status: 409,
       detail: { lines: [1] },
     })
+  })
+})
+
+describe('prefetchQuote', () => {
+  const bag = [{ optionId: 'TAWOUK0000001', modifierIds: ['FRIES0000001'], quantity: 2 }]
+
+  it('hands the checkout the quote fetched while the bag was open, once, and only for that bag', async () => {
+    const request = vi.fn(async () => Response.json({ quoteId: 'q1', totalCents: 2586 }))
+    vi.stubGlobal('fetch', request)
+    prefetchQuote(bag)
+    prefetchQuote(bag)
+    expect(request).toHaveBeenCalledTimes(1)
+    expect(takeQuote(quoteKey([{ ...bag[0]!, quantity: 3 }]))).toBeNull()
+    await expect(takeQuote(quoteKey(bag))).resolves.toEqual({ quoteId: 'q1', totalCents: 2586 })
+    expect(takeQuote(quoteKey(bag))).toBeNull()
+    vi.unstubAllGlobals()
   })
 })

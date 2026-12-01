@@ -70,3 +70,32 @@ export async function postCheckout<T>(
   }
   return body
 }
+
+type QuoteLine = { optionId: string; modifierIds: string[]; quantity: number }
+
+/** The bag as the quote route takes it; also the key a quote is kept under. */
+export function quoteKey(lines: QuoteLine[]) {
+  return JSON.stringify(lines.map(({ optionId, modifierIds, quantity }) => ({ optionId, modifierIds, quantity })))
+}
+
+const EARLY_MS = 45_000
+let early: { key: string; at: number; quote: Promise<unknown> } | null = null
+
+/** Prices the bag ahead (the bag drawer calls this), so the checkout opens with its total. */
+export function prefetchQuote(lines: QuoteLine[]) {
+  const key = quoteKey(lines)
+  if (key === '[]' || (early?.key === key && Date.now() - early.at < EARLY_MS)) return
+  const quote = postCheckout('/quote', { lines: JSON.parse(key) })
+  quote.catch(() => {
+    if (early?.quote === quote) early = null
+  })
+  early = { key, at: Date.now(), quote }
+}
+
+/** The prefetched quote for exactly this bag, once; null when there is none. */
+export function takeQuote<T>(key: string): Promise<T> | null {
+  if (!early || early.key !== key || Date.now() - early.at >= EARLY_MS) return null
+  const { quote } = early
+  early = null
+  return quote as Promise<T>
+}
