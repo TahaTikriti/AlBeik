@@ -69,7 +69,8 @@ export const MenuItems: CollectionConfig = {
           min: 0,
           admin: {
             step: 0.01,
-            description: 'In dollars, e.g. 11.65. For sandwiches, the sandwich alone.',
+            description:
+              'In dollars, e.g. 11.65. For sandwiches, the sandwich alone. Dishes on the shop\'s Clover take its price every morning: change prices in Clover.',
             components: { Cell: '/payload/admin/cells#PriceCell' },
           },
         },
