@@ -5,6 +5,7 @@ import { copy } from '@/theme/copy'
 
 import { Footer } from './Footer'
 import { DishPreload } from './DishPreload'
+import { EnvironmentStrip } from './EnvironmentStrip'
 import { Header } from './Header'
 import { OfferBanner } from './OfferBanner'
 import { BagBarSwitch } from '../order/bag/BagBar'
@@ -23,6 +24,7 @@ export function SiteShell({ site, children }: { site: SiteVM; children: ReactNod
       <a href="#main" className="skip-link">
         {copy.skipToContent}
       </a>
+      <EnvironmentStrip />
       {site.banner ? <OfferBanner banner={site.banner} /> : null}
       <Header site={site} />
       {/* overflow-x: clip keeps anything mid-animation (a title sliding in from

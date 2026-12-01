@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { MenuItemVM } from '@/lib/data/types'
 import { loadCardProducts, quoteCardBasket } from './catalog'
 import type { CardConfig } from './config'
-import type { PickupLink } from './types'
+import { MATCH_BY_NAME, type PickupLink } from './types'
 
 const menu: MenuItemVM[] = [
   {
@@ -104,6 +104,13 @@ async function products() {
 }
 
 describe('pickup menu from Clover', () => {
+  it('leaves out an item priced per unit or at the register, and still offers the rest', async () => {
+    mockClover({ ...item, priceType: 'PER_UNIT', unitName: '1' })
+    expect(await products()).toEqual([])
+    mockClover({ ...item, priceType: 'VARIABLE', price: 0 })
+    expect(await products()).toEqual([])
+  })
+
   it('offers each linked option with its Clover modifier groups and limits', async () => {
     mockClover()
     const [product] = await products()
@@ -270,5 +277,30 @@ describe('preview menu', () => {
     ])
     expect(quote).toMatchObject({ subtotalCents: 1799, taxCents: 144, totalCents: 1943 })
     expect(request).not.toHaveBeenCalled()
+  })
+})
+
+describe('sandbox: dishes not linked yet, matched to Clover by name', () => {
+  it('offers the Clover item named like the dish, and nothing for a dish Clover lacks', async () => {
+    const request = vi.fn(async (url: string) => {
+      if (url.includes('/items?limit=1000'))
+        return Response.json({ elements: [{ id: 'BASE', name: 'TAWOUK' }, { id: 'OTHER', name: 'Hummus' }] })
+      if (url.includes('/items?expand=modifierGroups,itemStock')) {
+        expect(new URL(url).searchParams.get('filter')).toBe("id in ('BASE')")
+        return Response.json({ elements: [{ ...item, id: 'BASE', name: 'TAWOUK', modifierGroups: { elements: [] } }] })
+      }
+      if (url.includes('/modifier_groups?expand=modifiers')) return Response.json({ elements: groups })
+      throw new Error('Unexpected request ' + url)
+    })
+    vi.stubGlobal('fetch', request)
+    const unlinked: PickupLink[] = [
+      { slug: 'chicken-tawouk-sandwich', options: [{ label: 'Regular', cloverItemId: MATCH_BY_NAME }] },
+      { slug: 'missing', options: [{ label: 'Regular', cloverItemId: MATCH_BY_NAME }] },
+    ]
+    const missing = { ...menu[0]!, slug: 'missing', name: 'Not on the POS' }
+    const result = await loadCardProducts(config, unlinked, [...menu, missing])
+    expect(result.map((p) => [p.slug, p.options.map((o) => [o.id, o.label])])).toEqual([
+      ['chicken-tawouk-sandwich', [['BASE', 'Regular']]],
+    ])
   })
 })

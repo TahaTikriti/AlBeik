@@ -2,9 +2,11 @@ import { createHash } from 'node:crypto'
 
 import type { MenuItemVM } from '@/lib/data/types'
 
+import { baseLabel, normalizeName } from './clover-match'
 import { type CardConfig, type CloverConfig, cloverUrls } from './config'
 import {
   CardError,
+  MATCH_BY_NAME,
   MAX_ITEM_QUANTITY,
   type CardModifierGroup,
   type CardOption,
@@ -93,13 +95,9 @@ function toOption(
   groups: Map<string, CardModifierGroup>,
 ): CardOption | null {
   if (!item || item.deleted === true || item.hidden === true) return null
-  if (
-    !isId(item.id) ||
-    !isCents(item.price) ||
-    typeof item.name !== 'string' ||
-    !item.name ||
-    item.priceType !== 'FIXED'
-  )
+  // Priced per unit (by weight) or at the register: sold in the shop, not online.
+  if (item.priceType !== 'FIXED') return null
+  if (!isId(item.id) || !isCents(item.price) || typeof item.name !== 'string' || !item.name)
     throw new CardError('The pickup menu requires fixed-price Clover inventory items.', 503)
   const stockQuantity = isRecord(item.itemStock) ? item.itemStock.quantity : undefined
   const stockLimit =
@@ -160,6 +158,35 @@ async function loadCloverOptions(config: CloverConfig, links: PickupLink[]) {
   return options
 }
 
+/** Links waiting on a name match become the Clover items named like the dish (and its combo). */
+async function resolveByName(
+  config: CloverConfig,
+  links: PickupLink[],
+  bySlug: Map<string, MenuItemVM>,
+): Promise<PickupLink[]> {
+  const waiting = (link: PickupLink) => link.options.some((o) => o.cloverItemId === MATCH_BY_NAME)
+  if (!links.some(waiting)) return links
+  const ids = new Map<string, string>()
+  for (const raw of elements(await cloverRead(config, 'items?limit=1000')))
+    if (isRecord(raw) && isId(raw.id) && typeof raw.name === 'string' && raw.deleted !== true)
+      ids.set(normalizeName(raw.name), raw.id)
+  return links.map((link) => {
+    if (!waiting(link)) return link
+    const name = bySlug.get(link.slug)?.name ?? ''
+    const base = ids.get(normalizeName(name))
+    const combo = ids.get(normalizeName(name) + ' combo')
+    return {
+      slug: link.slug,
+      options: base
+        ? [
+            { label: baseLabel(name, Boolean(combo)), cloverItemId: base },
+            ...(combo ? [{ label: 'Combo', cloverItemId: combo }] : []),
+          ]
+        : [],
+    }
+  })
+}
+
 /** Preview: site prices, a required side and an optional sauce, no network. */
 function previewOption(item: MenuItemVM, label: string, id: string, index: number): CardOption {
   const dollars =
@@ -203,7 +230,8 @@ export async function loadCardProducts(
   items: MenuItemVM[],
 ): Promise<CardProduct[]> {
   const bySlug = new Map(items.map((item) => [item.slug, item]))
-  const usable = links.filter((link) => bySlug.has(link.slug) && link.options.length)
+  const known = links.filter((link) => bySlug.has(link.slug) && link.options.length)
+  const usable = config.mode === 'clover' ? (await resolveByName(config, known, bySlug)).filter((l) => l.options.length) : known
   const cloverOptions = config.mode === 'clover' ? await loadCloverOptions(config, usable) : null
   return usable.flatMap((link) => {
     const item = bySlug.get(link.slug)!

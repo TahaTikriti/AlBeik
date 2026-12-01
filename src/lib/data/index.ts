@@ -99,6 +99,7 @@ async function findItems(where: Where | null, { draft }: LoadOptions): Promise<M
     showPrices: settings.showPrices ?? false,
     pickup: Boolean(settings.onlinePickup) && Boolean(process.env.PICKUP_MODE),
     demo: process.env.PICKUP_MODE?.trim() === 'preview',
+    byName: process.env.PICKUP_MODE?.trim() === 'clover' && process.env.CLOVER_ENV?.trim() !== 'production',
   }
   return docs.flatMap((doc) => toMenuItem(doc, ctx) ?? [])
 }

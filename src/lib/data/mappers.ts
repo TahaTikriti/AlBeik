@@ -3,6 +3,7 @@ import { resolveOrderLinks, type StoreOrderUrls } from '@/lib/order'
 import { parseEmphasis, plainText } from '@/lib/text'
 import type { Category, Homepage, Media, MenuItem, SiteSetting, Testimonial } from '@/payload-types'
 import { baseLabel } from '@/lib/pickup-card/clover-match'
+import { MATCH_BY_NAME } from '@/lib/pickup-card/types'
 
 import type {
   BannerVM,
@@ -70,6 +71,8 @@ export type ItemContext = {
   pickup: boolean
   /** Preview mode: dishes not linked to Clover yet get demo options, so the whole menu can be tried. */
   demo?: boolean
+  /** Clover sandbox: dishes not linked yet are matched to Clover items by name when ordered. */
+  byName?: boolean
 }
 
 /** A stable stand-in Clover ID for a dish's nth option in preview mode. */
@@ -94,6 +97,7 @@ function pickupOptions(doc: MenuItem, ctx: ItemContext): MenuItemVM['pickup'] {
     label?.trim() && cloverItemId ? [{ label: label.trim(), cloverItemId }] : [],
   )
   if (!options.length && ctx.demo) return { options: demoOptions(doc) }
+  if (!options.length && ctx.byName) return { options: [{ label: 'Regular', cloverItemId: MATCH_BY_NAME }] }
   return options.length ? { options } : null
 }
 

@@ -1,5 +1,11 @@
 import type { ImageVM } from '@/lib/data/types'
 
+/**
+ * In place of a Clover item ID on a sandbox deployment: the dish isn't linked
+ * yet, so it is matched to the Clover item with its name (nothing is saved).
+ */
+export const MATCH_BY_NAME = 'match-by-name'
+
 /** A dish's link to Clover: one Clover item per option (Sandwich, Combo, Half portion…). */
 export type PickupLink = { slug: string; options: { label: string; cloverItemId: string }[] }
 

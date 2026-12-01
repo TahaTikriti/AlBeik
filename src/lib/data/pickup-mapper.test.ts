@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import type { MenuItem, SiteSetting } from '@/payload-types'
 
+import { MATCH_BY_NAME } from '@/lib/pickup-card/types'
+
 import { toMenuItem, toSite } from './mappers'
 
 const doc = {
@@ -92,5 +94,16 @@ describe('site view model with online pickup', () => {
       toSite({ ...settings, prepMinutes: null } as SiteSetting, 'https://x.test', true).pickup
         .prepMinutes,
     ).toBe(20)
+  })
+})
+
+describe('dish view model on a Clover sandbox deployment', () => {
+  const unlinked = { ...doc, pickupOptions: [] } as unknown as MenuItem
+  const ctx = { store, showPrices: true, pickup: true, byName: true }
+
+  it('offers an unlinked dish for matching by name, and keeps real links', () => {
+    expect(toMenuItem(unlinked, ctx)?.pickup).toEqual({ options: [{ label: 'Regular', cloverItemId: MATCH_BY_NAME }] })
+    expect(toMenuItem(doc, ctx)?.pickup?.options[0]?.cloverItemId).toBe('ABCDEFGHJKMN1')
+    expect(toMenuItem(unlinked, { ...ctx, pickup: false })?.pickup).toBeNull()
   })
 })
