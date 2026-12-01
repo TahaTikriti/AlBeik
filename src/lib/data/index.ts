@@ -35,6 +35,7 @@ import {
   toSite,
   toTestimonial,
 } from './mappers'
+import { pairings } from './pairings'
 import type {
   AboutPageData,
   CateringPageData,
@@ -126,8 +127,8 @@ export async function getMenuItemPageData(
   opts: LoadOptions,
 ): Promise<ItemPageData | null> {
   if (!cmsEnabled) return demoItem(slug)
-  const [item] = await findItems({ slug: { equals: slug } }, opts)
-  return item ? { item } : null
+  const [[item], menu] = await Promise.all([findItems({ slug: { equals: slug } }, opts), getMenuPageData(opts)])
+  return item ? { item, pairs: pairings(item, menu.categories) } : null
 }
 
 /** Published, available item slugs, for generateStaticParams and the sitemap. */

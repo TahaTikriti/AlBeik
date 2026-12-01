@@ -180,6 +180,7 @@ export const copy = {
   },
   item: {
     backTo: (category: string) => `Back to ${category} on the menu`,
+    pairings: 'Goes well with',
     tags: {
       spicy: 'Spicy',
       vegetarian: 'Vegetarian',

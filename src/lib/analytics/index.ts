@@ -4,6 +4,7 @@ import type { OrderLink, OrderMode, PlatformId } from '@/lib/order'
 export type Placement =
   | 'menu'
   | 'item'
+  | 'item-pairing'
   | 'home-hero'
   | 'home-featured'
   | 'home-final'

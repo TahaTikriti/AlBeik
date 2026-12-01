@@ -165,7 +165,11 @@ export type MenuPageData = {
   categories: CategoryVM[]
 }
 
-export type ItemPageData = { item: MenuItemVM }
+export type ItemPageData = {
+  item: MenuItemVM
+  /** "Goes well with": what to order next, without going back to the menu (see pairings.ts). */
+  pairs: MenuItemVM[]
+}
 
 export type AboutPageData = {
   headline: RichLine

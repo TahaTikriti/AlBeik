@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ViewTransition } from 'react'
+import { type ReactNode, ViewTransition } from 'react'
 
 import type { Placement } from '@/lib/analytics'
 import type { MenuItemVM, MenuTag } from '@/lib/data/types'
@@ -17,6 +17,19 @@ type Props = {
   headingLevel?: 'h2' | 'h3'
   /** Preload the photo: set on the first card above the fold (LCP). */
   preloadImage?: boolean
+  /** Morph into the dish page. Off for "Goes well with", or its cards would fly in from the menu. */
+  morph?: boolean
+}
+
+/** The shared-element morph to the dish page, or nothing. */
+function Morph({ on, name, share, children }: { on: boolean; name: string; share: string; children: ReactNode }) {
+  return on ? (
+    <ViewTransition name={name} share={share} default="none">
+      {children}
+    </ViewTransition>
+  ) : (
+    children
+  )
 }
 
 /** One tag rides on the photo as a sticker; the item page lists them all. */
@@ -34,6 +47,7 @@ export function MenuItemCard({
   placement,
   headingLevel: Heading = 'h3',
   preloadImage = false,
+  morph = true,
 }: Props) {
   const tag = BADGE_ORDER.find((t) => item.tags.includes(t))
   const deal = item.dealPrice !== null
@@ -46,7 +60,7 @@ export function MenuItemCard({
       className="group relative isolate grid h-full grid-cols-[clamp(4.75rem,23vw,6rem)_1fr] items-center gap-x-3.5 overflow-clip rounded-card bg-charcoal p-3 pe-4 transition-[scale] duration-(--duration-fast) active:scale-[0.985] sm:grid-cols-1 sm:grid-rows-[auto_1fr_auto] sm:items-stretch sm:gap-y-4 sm:p-0 sm:pb-5"
     >
       {/* Photo and name morph into the dish page (see ItemView). */}
-      <ViewTransition name={`dish-${item.slug}`} share="dish-photo" default="none">
+      <Morph on={morph} name={`dish-${item.slug}`} share="dish-photo">
         <div className="relative overflow-clip rounded-control sm:rounded-none">
           {item.image ? (
             <Img
@@ -69,12 +83,12 @@ export function MenuItemCard({
             </span>
           ) : null}
         </div>
-      </ViewTransition>
+      </Morph>
       {/* Phones: text on top, button pinned below. From sm up the card's own rows take over. */}
       <div className="grid h-full grid-rows-[1fr_auto] gap-2.5 sm:contents">
         <div className="grid content-start gap-1 sm:gap-1.5 sm:px-5">
           {/* Never clamped: a menu must show the whole name. Phones get the delivery-app size. */}
-          <ViewTransition name={`dish-name-${item.slug}`} share="dish-name" default="none">
+          <Morph on={morph} name={`dish-name-${item.slug}`} share="dish-name">
             <Heading className="text-[1.2rem] leading-[1.1] normal-case sm:text-[1.65rem] sm:leading-[1.05]">
               <Link
                 href={item.href}
@@ -83,7 +97,7 @@ export function MenuItemCard({
                 {item.name}
               </Link>
             </Heading>
-          </ViewTransition>
+          </Morph>
           {item.description ? (
             <p className="line-clamp-2 text-[0.875rem] leading-[1.4] text-ink-muted sm:text-small">
               {item.description}

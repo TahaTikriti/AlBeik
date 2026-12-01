@@ -12,6 +12,7 @@ import * as catering from '@/seed/catering'
 import * as content from '@/seed/content'
 
 import { toBanner, toLocation, toRichLine, toSocial, toTelHref } from './mappers'
+import { pairings } from './pairings'
 import type {
   AboutPageData,
   CateringPageData,
@@ -123,7 +124,7 @@ export function demoMenu(): MenuPageData {
 
 export function demoItem(slug: string): ItemPageData | null {
   const item = items.find((i) => i.slug === slug)
-  return item ? { item } : null
+  return item ? { item, pairs: pairings(item, demoMenu().categories) } : null
 }
 
 export function demoItemSlugs() {

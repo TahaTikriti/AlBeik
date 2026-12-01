@@ -3,6 +3,7 @@ import { ViewTransition } from 'react'
 
 import { DISH_PAGE_IMAGE_SIZES } from '@/components/menu/dishImage'
 import { Price } from '@/components/menu/MenuPrice'
+import { Pairings } from '@/components/menu/Pairings'
 import { ScrollTopOnArrival } from '@/components/menu/ScrollTopOnArrival'
 import { DishOrderButton } from '@/components/order/DishOrderButton'
 import { StickyOrderBar } from '@/components/shell/StickyOrderBar'
@@ -17,7 +18,7 @@ import { Leaf, Smoke, Steam } from '@/theme/motifs'
  * Like the brand's dish posts: the name, then the dish lit in the dark.
  * Desktop puts the dish beside the name and details.
  */
-export function ItemView({ item }: ItemPageData) {
+export function ItemView({ item, pairs }: ItemPageData) {
   // Without a photo the page is one column: no empty half beside the name.
   const two = item.image ? 'md:col-start-2' : ''
   return (
@@ -126,6 +127,7 @@ export function ItemView({ item }: ItemPageData) {
           </div>
         </div>
       </article>
+      <Pairings items={pairs} />
       {/* Outside the article: .grain isolates stacking, which would let the footer paint over it. */}
       {item.orderLinks.length || item.pickup ? <StickyOrderBar links={item.orderLinks} item={item} /> : null}
     </>
