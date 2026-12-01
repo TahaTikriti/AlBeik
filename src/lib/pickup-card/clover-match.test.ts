@@ -35,6 +35,48 @@ describe('matchDishes', () => {
     expect(result).toEqual({ linked: [], unmatched: ['Fattoush'] })
   })
 
+  it('finds dishes the shop named differently on Clover', () => {
+    const shop = [
+      { id: 'GYRO000000001', name: 'Gyro Sandwich', price: 1165 },
+      { id: 'MAALI00000001', name: "Al Beik Ma'ali sandwich", price: 1165 },
+    ]
+    const result = matchDishes(
+      [
+        { id: 5, name: 'Gyro', hasLinks: false },
+        { id: 6, name: 'Maali Sandwich', hasLinks: false },
+      ],
+      shop,
+    )
+    expect(result.unmatched).toEqual([])
+    expect(result.linked.map((l) => l.options.map((o) => o.cloverItemId))).toEqual([['GYRO000000001'], ['MAALI00000001']])
+  })
+
+  it('offers each Clover item of a dish the shop sells as two, named by size or kind', () => {
+    const shop = [
+      { id: 'WINGS00000006', name: 'Charboiled Wings (6pcs)', price: 1143 },
+      { id: 'WINGS00000012', name: 'Charbroiled Wings (12 pcs)', price: 2141 },
+      { id: 'KABAB00000001', name: 'Kabab sandwich', price: 1165 },
+      { id: 'ORFALI0000001', name: 'Kabab Orfali sandwich', price: 1165 },
+    ]
+    const result = matchDishes(
+      [
+        { id: 7, name: 'Charbroiled Wings (6 Pieces)', hasLinks: false },
+        { id: 8, name: 'Kabab or Kabab Orfali Sandwich', hasLinks: false },
+      ],
+      shop,
+    )
+    expect(result.linked.map((l) => l.options.map((o) => [o.label, o.cloverItemId]))).toEqual([
+      [
+        ['6 pieces', 'WINGS00000006'],
+        ['12 pieces', 'WINGS00000012'],
+      ],
+      [
+        ['Kabab', 'KABAB00000001'],
+        ['Kabab Orfali', 'ORFALI0000001'],
+      ],
+    ])
+  })
+
   it('leaves dishes that are already linked alone', () => {
     const result = matchDishes([{ id: 4, name: 'Hummus', hasLinks: true }], items)
     expect(result).toEqual({ linked: [], unmatched: [] })

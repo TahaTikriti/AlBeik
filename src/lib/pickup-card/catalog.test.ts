@@ -303,4 +303,20 @@ describe('sandbox: dishes not linked yet, matched to Clover by name', () => {
       ['chicken-tawouk-sandwich', [['BASE', 'Regular']]],
     ])
   })
+
+  it('uses the shop\'s own Clover name for a dish named differently on the site', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.includes('/items?limit=1000')) return Response.json({ elements: [{ id: 'GYRO', name: 'Gyro Sandwich' }] })
+        if (url.includes('/items?expand=modifierGroups,itemStock'))
+          return Response.json({ elements: [{ ...item, id: 'GYRO', name: 'Gyro Sandwich', modifierGroups: { elements: [] } }] })
+        if (url.includes('/modifier_groups?expand=modifiers')) return Response.json({ elements: groups })
+        throw new Error('Unexpected request ' + url)
+      }),
+    )
+    const gyro = { ...menu[0]!, slug: 'gyro', name: 'Gyro' }
+    const result = await loadCardProducts(config, [{ slug: 'gyro', options: [{ label: 'Regular', cloverItemId: MATCH_BY_NAME }] }], [gyro])
+    expect(result.map((p) => [p.slug, p.options.map((o) => o.id)])).toEqual([['gyro', ['GYRO']]])
+  })
 })

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 
 import type { MenuItemVM } from '@/lib/data/types'
 
-import { baseLabel, normalizeName } from './clover-match'
+import { cloverOptionsFor, normalizeName } from './clover-match'
 import { type CardConfig, type CloverConfig, cloverUrls } from './config'
 import {
   CardError,
@@ -173,16 +173,9 @@ async function resolveByName(
   return links.map((link) => {
     if (!waiting(link)) return link
     const name = bySlug.get(link.slug)?.name ?? ''
-    const base = ids.get(normalizeName(name))
-    const combo = ids.get(normalizeName(name) + ' combo')
     return {
       slug: link.slug,
-      options: base
-        ? [
-            { label: baseLabel(name, Boolean(combo)), cloverItemId: base },
-            ...(combo ? [{ label: 'Combo', cloverItemId: combo }] : []),
-          ]
-        : [],
+      options: cloverOptionsFor(name, (key) => ids.get(key)).map(({ label, item }) => ({ label, cloverItemId: item })),
     }
   })
 }
