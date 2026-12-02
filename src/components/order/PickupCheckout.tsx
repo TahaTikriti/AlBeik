@@ -14,7 +14,7 @@ import { attempts, type CheckoutError, DETAILS_KEY, donePath, postCheckout, quot
 import { PickupProgress } from './PickupProgress'
 
 const money = (cents: number) => formatPrice(cents / 100)
-type Quote = CardQuote & { readyAt: string; slots?: string[] }
+type Quote = CardQuote & { readyAt: string }
 type Details = { name: string; phone: string; email: string }
 const NO_DETAILS: Details = { name: '', phone: '', email: '' }
 const SETTLED = new Set(['requote', 'not_submitted', 'closed'])
@@ -23,7 +23,7 @@ type Place = { name: string; address: string | null; mapUrl: string | null }
 type Props = { client: CardClient; timeZone: string; place: Place }
 
 /**
- * The checkout, one screen: when (ASAP or later today), the order with its
+ * The checkout, one screen: when it'll be ready (ASAP), the order with its
  * live Clover total, who's picking up (remembered from last time), and
  * payment, with Pay always in reach. "Pay" stays off until the total on
  * screen is the one Clover just quoted for this exact bag.
@@ -38,8 +38,6 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
   const [details, setDetails] = useState<Details>(NO_DETAILS)
   // Details remembered from the last order show as one line, with "Change".
   const [editDetails, setEditDetails] = useState(true)
-  const [when, setWhen] = useState<'asap' | 'later'>('asap')
-  const [slot, setSlot] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [dropped, setDropped] = useState(0)
@@ -117,8 +115,6 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
   const problem = quoteError?.key === key && !closed ? quoteError.message : null
   const clock = (iso: string) =>
     new Date(iso).toLocaleTimeString('en-US', { timeZone, hour: 'numeric', minute: '2-digit' })
-  const slots = plan?.slots ?? []
-  const pickupAt = when === 'later' && slots.includes(slot) ? slot : null
 
   function showError(message: string) {
     setError(message)
@@ -168,7 +164,6 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
           pickupName: contactDetails.name,
           phone: contactDetails.phone,
           email: contactDetails.email || undefined,
-          ...(pickupAt ? { pickupAt } : {}),
           source,
         })
         if (receipt.status === 'declined') {
@@ -200,7 +195,7 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
         }
       }
     },
-    [client.mode, details, fresh, key, pickupAt, router],
+    [client.mode, details, fresh, key, router],
   )
 
   function submit(event: FormEvent) {
@@ -342,40 +337,7 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
               </>
             ) : null}
           </p>
-          <fieldset className="grid gap-2" disabled={busy}>
-            <legend className="sr-only">{copy.checkout.when}</legend>
-            <TimeOption checked={when === 'asap'} onChange={() => setWhen('asap')} label={copy.checkout.asap} hint={asapLabel} />
-            {slots.length ? (
-              <TimeOption
-                checked={when === 'later'}
-                onChange={() => {
-                  setWhen('later')
-                  if (!slots.includes(slot)) setSlot(slots[0] ?? '')
-                }}
-                label={copy.checkout.later}
-                hint={copy.checkout.laterHint}
-              >
-                {when === 'later' ? (
-                  <select
-                    aria-label={copy.checkout.laterTime}
-                    required
-                    value={slots.includes(slot) ? slot : ''}
-                    onChange={(event) => setSlot(event.target.value)}
-                    className={`${input} mt-3`}
-                  >
-                    <option value="" disabled>
-                      {copy.checkout.laterTime}
-                    </option>
-                    {slots.map((s) => (
-                      <option key={s} value={s}>
-                        {clock(s)}
-                      </option>
-                    ))}
-                  </select>
-                ) : null}
-              </TimeOption>
-            ) : null}
-          </fieldset>
+          <p className="text-lg font-semibold">{asapLabel}</p>
         </Card>
 
         <div className="md:hidden">{summary}</div>
@@ -481,7 +443,7 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
             {payLabel}
           </button>
           <p className="mt-2 text-center text-[0.75rem] text-ink-muted">
-            {pickupAt ? copy.checkout.payNoteAt(clock(pickupAt)) : copy.checkout.payNote}
+            {copy.checkout.payNote}
           </p>
         </div>
       </aside>
@@ -498,33 +460,6 @@ function Card({ title, action, children }: { title: string; action?: ReactNode; 
       </div>
       {children}
     </section>
-  )
-}
-
-function TimeOption({
-  checked,
-  onChange,
-  label,
-  hint,
-  children,
-}: {
-  checked: boolean
-  onChange: () => void
-  label: string
-  hint: string
-  children?: ReactNode
-}) {
-  return (
-    <div className="rounded-control border border-white/15 px-4 py-3 transition-colors has-[input:checked]:border-red has-[input:checked]:bg-red/12">
-      <label className="flex cursor-pointer items-center gap-3">
-        <input type="radio" name="when" checked={checked} onChange={onChange} className="size-5 shrink-0 accent-red" />
-        <span className="grid">
-          <span className="font-semibold">{label}</span>
-          <span className="text-small text-ink-muted">{hint}</span>
-        </span>
-      </label>
-      {children}
-    </div>
   )
 }
 
