@@ -128,7 +128,11 @@ export function confirmedCharge(data: JObject, orderId: string, amount: number):
   return typeof data.charge === 'string' && data.charge ? data.charge : null
 }
 
-/** A charge Clover says succeeded, for exactly this order, amount and currency. */
+/**
+ * A charge Clover says succeeded, for exactly this order, amount and currency,
+ * with the whole amount captured. Clover's `captured` flag stays false on a paid
+ * order (sandbox order GQ941G5WMTWSJ), so `amount_captured` is what counts.
+ */
 function succeededCharge(data: JObject, chargeId: string, orderId: string, amount: number) {
   const order = typeof data.order === 'string' ? data.order : record(data.order).id
   return (
@@ -136,8 +140,8 @@ function succeededCharge(data: JObject, chargeId: string, orderId: string, amoun
     order === orderId &&
     data.paid === true &&
     data.status === 'succeeded' &&
-    data.captured !== false &&
     data.amount === amount &&
+    data.amount_captured === amount &&
     String(data.currency).toLowerCase() === 'usd'
   )
 }

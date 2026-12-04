@@ -54,14 +54,17 @@ const lineItems = {
 }
 /** What Clover's sandbox returned for paid order Z8A9HXHFPT9MR: a charge reference, no status or amount_paid. */
 const savedOrder = { id: 'ORDER1', amount: 1080, currency: 'usd', charge: 'CHARGE1' }
+/** Shaped like the real sandbox charge on order GQ941G5WMTWSJ: `captured` says false, yet the full amount is captured. */
 const charge = {
   id: 'CHARGE1',
   amount: 1080,
+  amount_captured: 1080,
   currency: 'usd',
   order: 'ORDER1',
   paid: true,
-  captured: true,
+  captured: false,
   status: 'succeeded',
+  outcome: { network_status: 'approved_by_network', type: 'authorized' },
 }
 const printEvent = { id: 'PRINT1', state: 'CREATED', orderRef: { id: 'ORDER1' } }
 const json = (value: unknown, status = 200) => Response.json(value, { status })
@@ -201,13 +204,14 @@ describe('pickup card payment', () => {
     expect(requests.filter((r) => r.path.endsWith('/pay'))).toHaveLength(1)
     expect(requests.filter((r) => r.path.endsWith('/print_event'))).toHaveLength(1)
   })
-  it('does not trust a linked charge that failed or belongs to another order, amount or currency', async () => {
+  it('does not trust a linked charge that failed, was not fully captured, or belongs to another order, amount or currency', async () => {
     for (const wrong of [
       { paid: false, status: 'failed' },
       { order: 'OTHER' },
       { amount: 100 },
       { currency: 'cad' },
-      { captured: false },
+      { amount_captured: 0 },
+      { amount_captured: 100 },
     ]) {
       const requests = mockClover((path) => {
         if (path.endsWith('/pay')) throw new Error('Response lost')
