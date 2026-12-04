@@ -41,7 +41,7 @@ export const CloverItemField: TextFieldClientComponent = (props) => {
 
   const options = items.map((item) => ({ label: `${item.name} · ${dollars(item.price)}`, value: item.id }))
   if (value && !items.some((item) => item.id === value))
-    options.unshift({ label: `${value} (no longer on Clover: pick its item again)`, value })
+    options.unshift({ label: `${value} (not on Clover, or sold per unit: pick another item)`, value })
 
   return (
     <SelectInput

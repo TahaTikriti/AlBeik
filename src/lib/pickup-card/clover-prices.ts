@@ -196,12 +196,16 @@ export async function applyShopPrices(payload: Payload, shop: Shop) {
   return { changed, notOnClover }
 }
 
-/** The live shop's items, A to Z, for the admin's Clover item picker; null outside the live shop. */
+/**
+ * The live shop's fixed-price items, A to Z, for the admin's Clover item picker
+ * (per-unit items can't be sold online); null outside the live shop.
+ */
 export async function shopItemList(env: NodeJS.ProcessEnv = process.env) {
   const config = liveShopConfig(env)
   if (!config) return null
   const { byId } = await readShop(config)
   return [...byId.values()]
+    .filter((item) => item.fixed)
     .map(({ id, name, price }) => ({ id, name, price }))
     .sort((a, b) => a.name.localeCompare(b.name))
 }

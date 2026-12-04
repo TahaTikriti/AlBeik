@@ -23,6 +23,8 @@ function mockShop() {
         elements: [
           { id: 'BURGERLIVE001', name: 'AlBeik Smashed Burger', price: 1165, modifierGroups: { elements: [{ id: 'COMBOGROUP001' }] } },
           { id: 'FALAFELLIVE01', name: 'Falafel Sandwich', price: 999 },
+          { id: 'FATTOUSHLIVE1', name: 'Fattoush', price: 1019, priceType: 'PER_UNIT' },
+          { id: 'TABOULELIVE01', name: 'Taboule', price: 899, priceType: 'PER_UNIT' },
         ],
       })
     if (url.includes('/modifier_groups?'))
@@ -92,5 +94,18 @@ describe('Link dishes to Clover', () => {
     const { payload, docs } = fakePayload([dish(2, 'AlBeik Smashed Burger', { comboPrice: 16.69 })])
     await syncDishesWithClover(payload, live)
     expect(docs[0]).toMatchObject({ price: 11.65, comboPrice: 17.24 })
+  })
+
+  it('leaves dishes Clover sells per unit unlinked, so their prices stay editable', async () => {
+    mockShop()
+    const { payload, docs } = fakePayload([
+      dish(5, 'Fattoush', { price: 10.19 }),
+      dish(6, 'Tabbouleh', { price: 8.99, pickupOptions: [{ label: 'Regular', cloverItemId: 'TABOULELIVE01' }] }),
+    ])
+
+    const result = await syncDishesWithClover(payload, live)
+
+    expect(docs.map((d) => d.pickupOptions)).toEqual([[], []])
+    expect(result).toEqual({ linked: 0, pricesUpdated: 0, unmatched: ['Fattoush', 'Tabbouleh'] })
   })
 })

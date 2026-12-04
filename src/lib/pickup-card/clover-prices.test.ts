@@ -129,7 +129,7 @@ describe('syncPricesFromClover', () => {
 })
 
 describe('shopItemList: the admin\'s Clover item picker', () => {
-  it('lists the live shop\'s items by name, with their prices', async () => {
+  it('lists the live shop\'s fixed-price items by name, with their prices', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) =>
@@ -139,6 +139,7 @@ describe('shopItemList: the admin\'s Clover item picker', () => {
                 { id: 'TAWOUKSAND001', name: 'Chicken Tawouk Sandwich', price: 1349 },
                 { id: 'AYRAN00000001', name: 'Yogurt Ayran', price: 430 },
                 { id: 'GONE000000001', name: 'Old dish', price: 100, deleted: true },
+                { id: 'FATTOUSHLIVE1', name: 'Fattoush', price: 1019, priceType: 'PER_UNIT' },
               ]
             : [],
         }),
