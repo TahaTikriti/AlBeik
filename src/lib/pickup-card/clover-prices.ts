@@ -7,6 +7,7 @@ import { cloverUrls } from './config'
 
 /** A Clover item as the price sync needs it. */
 export type ShopItem = {
+  id: string
   name: string
   price: number
   /** Sold at a fixed price (not per unit or priced at the register). */
@@ -16,19 +17,42 @@ export type ShopItem = {
 }
 
 type Size = { label: string; price: number }
-type Dish = { name: string; comboPrice: number | null; sizes: Size[] }
+type Dish = {
+  name: string
+  comboPrice: number | null
+  sizes: Size[]
+  /** The dish's saved Clover links (what checkout sells); empty when not linked yet. */
+  options?: { label: string; cloverItemId: string }[]
+}
 export type DishPrices = { price: number; comboPrice?: number; sizes?: Size[] }
 
 const dollars = (cents: number) => cents / 100
 
+/** A linked dish's Clover items, first one first; none if that first item left Clover. */
+function linkedItems(options: NonNullable<Dish['options']>, byId: Map<string, ShopItem>) {
+  const found = options.flatMap(({ label, cloverItemId }) => {
+    const item = byId.get(cloverItemId)
+    return item ? [{ label, item }] : []
+  })
+  return found[0]?.item.id === options[0]!.cloverItemId ? found : []
+}
+
 /**
  * What the site should show for a dish: the shop's Clover price, its combo
  * (sandwich plus the cheapest Combo choice) and other sizes from their own
- * Clover items. Null leaves the site's prices alone: Clover lacks the dish or
- * sells it per unit (Fattoush by the portion).
+ * Clover items. A linked dish is found by its saved Clover item IDs, the same
+ * items checkout charges for, so renaming it on the site changes nothing; an
+ * unlinked one by name. Null leaves the site's prices alone: Clover lacks the
+ * dish (or its saved item) or sells it per unit (Fattoush by the portion).
  */
-export function dishPrices(dish: Dish, items: Map<string, ShopItem>): DishPrices | null {
-  const found = cloverOptionsFor(dish.name, (key) => items.get(key))
+export function dishPrices(
+  dish: Dish,
+  items: Map<string, ShopItem>,
+  byId: Map<string, ShopItem> = new Map(),
+): DishPrices | null {
+  const found = dish.options?.length
+    ? linkedItems(dish.options, byId)
+    : cloverOptionsFor(dish.name, (key) => items.get(key))
   const first = found[0]?.item
   if (!first?.fixed) return null
   const prices: DishPrices = { price: dollars(first.price) }
@@ -70,7 +94,9 @@ async function cloverList(config: PriceConfig, path: string): Promise<Record<str
   return all
 }
 
-async function readShop(config: PriceConfig): Promise<Map<string, ShopItem>> {
+type Shop = { byName: Map<string, ShopItem>; byId: Map<string, ShopItem> }
+
+async function readShop(config: PriceConfig): Promise<Shop> {
   const [items, groups] = await Promise.all([
     cloverList(config, 'items?expand=modifierGroups'),
     cloverList(config, 'modifier_groups?expand=modifiers'),
@@ -82,17 +108,21 @@ async function readShop(config: PriceConfig): Promise<Map<string, ShopItem>> {
     const prices = modifiers.flatMap((m) => (typeof m.price === 'number' ? [m.price] : []))
     if (prices.length) comboGroups.set(group.id, Math.min(...prices))
   }
-  const shop = new Map<string, ShopItem>()
+  const shop: Shop = { byName: new Map(), byId: new Map() }
   for (const item of items) {
-    if (typeof item.name !== 'string' || typeof item.price !== 'number' || item.deleted === true) continue
+    if (typeof item.id !== 'string' || typeof item.name !== 'string' || typeof item.price !== 'number' || item.deleted === true)
+      continue
     const groupIds = ((item.modifierGroups as { elements?: { id?: unknown }[] } | undefined)?.elements ?? []).map((g) => g.id)
     const combo = groupIds.find((id): id is string => typeof id === 'string' && comboGroups.has(id))
-    shop.set(normalizeName(item.name), {
+    const entry: ShopItem = {
+      id: item.id,
       name: item.name,
       price: item.price,
       fixed: item.priceType === undefined || item.priceType === 'FIXED',
       comboCents: combo ? comboGroups.get(combo)! : null,
-    })
+    }
+    shop.byName.set(normalizeName(item.name), entry)
+    shop.byId.set(item.id, entry)
   }
   return shop
 }
@@ -114,13 +144,14 @@ export async function syncPricesFromClover(payload: Payload, env: NodeJS.Process
     pagination: false,
     depth: 0,
     overrideAccess: true,
-    select: { name: true, price: true, comboPrice: true, sizes: true, dealPrice: true },
+    select: { name: true, price: true, comboPrice: true, sizes: true, dealPrice: true, pickupOptions: true },
   })
   const changed: { dish: string; from: DishPrices; to: DishPrices }[] = []
   const notOnClover: string[] = []
   for (const doc of docs) {
     const sizes = (doc.sizes ?? []).map((s) => ({ label: s.label, price: s.price }))
-    const to = dishPrices({ name: doc.name, comboPrice: doc.comboPrice ?? null, sizes }, shop)
+    const options = (doc.pickupOptions ?? []).map(({ label, cloverItemId }) => ({ label, cloverItemId }))
+    const to = dishPrices({ name: doc.name, comboPrice: doc.comboPrice ?? null, sizes, options }, shop.byName, shop.byId)
     if (!to) {
       notOnClover.push(doc.name)
       continue
