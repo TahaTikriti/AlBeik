@@ -51,6 +51,7 @@ describe('cloverUrls', () => {
     expect(cloverUrls('sandbox')).toEqual({
       platform: 'https://apisandbox.dev.clover.com/v3/merchants/',
       ecommerce: 'https://scl-sandbox.dev.clover.com/v1/orders/',
+      charges: 'https://scl-sandbox.dev.clover.com/v1/charges/',
       sdk: 'https://checkout.sandbox.dev.clover.com/sdk.js',
     })
   })
@@ -59,6 +60,7 @@ describe('cloverUrls', () => {
     expect(cloverUrls('production')).toEqual({
       platform: 'https://api.clover.com/v3/merchants/',
       ecommerce: 'https://scl.clover.com/v1/orders/',
+      charges: 'https://scl.clover.com/v1/charges/',
       sdk: 'https://checkout.clover.com/sdk.js',
     })
   })

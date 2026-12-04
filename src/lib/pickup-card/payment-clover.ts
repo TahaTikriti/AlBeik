@@ -128,9 +128,41 @@ export function confirmedCharge(data: JObject, orderId: string, amount: number):
   return typeof data.charge === 'string' && data.charge ? data.charge : null
 }
 
+/** A charge Clover says succeeded, for exactly this order, amount and currency. */
+function succeededCharge(data: JObject, chargeId: string, orderId: string, amount: number) {
+  const order = typeof data.order === 'string' ? data.order : record(data.order).id
+  return (
+    data.id === chargeId &&
+    order === orderId &&
+    data.paid === true &&
+    data.status === 'succeeded' &&
+    data.captured !== false &&
+    data.amount === amount &&
+    String(data.currency).toLowerCase() === 'usd'
+  )
+}
+
+/**
+ * Reads whether the order was paid, for a charge response that never came back.
+ * Clover's saved order can carry only the charge reference, without `status` or
+ * `amount_paid` (seen on sandbox order Z8A9HXHFPT9MR): then the linked charge decides.
+ */
 export async function readPayment(config: Sandbox, orderId: string, amount: number) {
   const order = await request(cloverUrls(config.env).ecommerce + encodeURIComponent(orderId), config.privateKey)
-  return confirmedCharge(order, orderId, amount)
+  const confirmed = confirmedCharge(order, orderId, amount)
+  if (confirmed) return confirmed
+  const chargeId = order.charge
+  // An order that states its own payment (unpaid, or underpaid) is not overruled by a charge.
+  if (
+    order.id !== orderId ||
+    order.amount_paid !== undefined ||
+    (order.status !== undefined && order.status !== 'paid') ||
+    typeof chargeId !== 'string' ||
+    !/^[A-Za-z0-9_-]{1,128}$/.test(chargeId)
+  )
+    return null
+  const charge = await request(cloverUrls(config.env).charges + encodeURIComponent(chargeId), config.privateKey)
+  return succeededCharge(charge, chargeId, orderId, amount) ? chargeId : null
 }
 
 /** Removes an unpaid order, so a declined attempt leaves nothing for the kitchen. */

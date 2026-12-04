@@ -52,6 +52,17 @@ const lineItems = {
     { item: { id: 'WRAP' }, modifications: { elements: [{ modifier: { id: 'SAUCE' } }] } },
   ],
 }
+/** What Clover's sandbox returned for paid order Z8A9HXHFPT9MR: a charge reference, no status or amount_paid. */
+const savedOrder = { id: 'ORDER1', amount: 1080, currency: 'usd', charge: 'CHARGE1' }
+const charge = {
+  id: 'CHARGE1',
+  amount: 1080,
+  currency: 'usd',
+  order: 'ORDER1',
+  paid: true,
+  captured: true,
+  status: 'succeeded',
+}
 const printEvent = { id: 'PRINT1', state: 'CREATED', orderRef: { id: 'ORDER1' } }
 const json = (value: unknown, status = 200) => Response.json(value, { status })
 
@@ -75,6 +86,7 @@ function mockClover(replace?: (path: string, init: RequestInit) => Response | un
       if (path.endsWith('/print_event')) return json(printEvent)
       if (path.endsWith('/pay') || path.startsWith('/v1/orders/')) return json(paid)
       if (path.endsWith('/orders/ORDER1')) return json(order)
+      if (path.startsWith('/v1/charges/')) return json(charge)
       throw new Error('Unexpected Clover request ' + path)
     }),
   )
@@ -168,6 +180,45 @@ describe('pickup card payment', () => {
     expect((await reconcileCardPayment(config, input.attemptId))?.printStatus).toBe('requested')
     expect(requests.filter((r) => r.path.endsWith('/print_event'))).toHaveLength(1)
     expect(requests.filter((r) => r.path.endsWith('/pay'))).toHaveLength(1)
+  })
+  it('recovers a lost response when the saved order only links its charge (sandbox Z8A9HXHFPT9MR)', async () => {
+    let visible = false
+    const requests = mockClover((path) => {
+      if (path.endsWith('/pay')) throw new Error('Response lost')
+      if (path.startsWith('/v1/orders/')) return visible ? json(savedOrder) : json({}, 429)
+    })
+    const input = makeInput()
+    expect((await submitCardPayment(config, input, prepare)).status).toBe('pending')
+    visible = true
+    // The customer refreshes the waiting page.
+    expect((await lookupCardPayment(config, input.attemptId))?.status).toBe('paid')
+    expect(await reconcileCardPayment(config, input.attemptId)).toMatchObject({
+      orderId: 'ORDER1',
+      status: 'paid',
+      printStatus: 'requested',
+    })
+    expect((await reconcileCardPayment(config, input.attemptId))?.printStatus).toBe('requested')
+    expect(requests.filter((r) => r.path.endsWith('/pay'))).toHaveLength(1)
+    expect(requests.filter((r) => r.path.endsWith('/print_event'))).toHaveLength(1)
+  })
+  it('does not trust a linked charge that failed or belongs to another order, amount or currency', async () => {
+    for (const wrong of [
+      { paid: false, status: 'failed' },
+      { order: 'OTHER' },
+      { amount: 100 },
+      { currency: 'cad' },
+      { captured: false },
+    ]) {
+      const requests = mockClover((path) => {
+        if (path.endsWith('/pay')) throw new Error('Response lost')
+        if (path.startsWith('/v1/orders/')) return json(savedOrder)
+        if (path.startsWith('/v1/charges/')) return json({ ...charge, ...wrong })
+      })
+      const input = makeInput()
+      expect((await submitCardPayment(config, input, prepare)).status).toBe('pending')
+      expect((await reconcileCardPayment(config, input.attemptId))?.status).toBe('pending')
+      expect(requests.some((r) => r.path.endsWith('/print_event'))).toBe(false)
+    }
   })
   it('reports an ambiguous print separately and never enqueues it twice', async () => {
     const requests = mockClover((path) =>
