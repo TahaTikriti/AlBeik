@@ -71,7 +71,7 @@ export type ItemContext = {
   pickup: boolean
   /** Preview mode: dishes not linked to Clover yet get demo options, so the whole menu can be tried. */
   demo?: boolean
-  /** Clover sandbox: dishes not linked yet are matched to Clover items by name when ordered. */
+  /** Clover sandbox: every dish is matched to Clover items by name when ordered (saved links are live IDs). */
   byName?: boolean
 }
 
@@ -93,11 +93,12 @@ function demoOptions(doc: MenuItem) {
 
 function pickupOptions(doc: MenuItem, ctx: ItemContext): MenuItemVM['pickup'] {
   if (!ctx.pickup) return null
+  // Saved links are always the live shop's item IDs: a sandbox finds its own items by name.
+  if (ctx.byName) return { options: [{ label: 'Regular', cloverItemId: MATCH_BY_NAME }] }
   const options = (doc.pickupOptions ?? []).flatMap(({ label, cloverItemId }) =>
     label?.trim() && cloverItemId ? [{ label: label.trim(), cloverItemId }] : [],
   )
   if (!options.length && ctx.demo) return { options: demoOptions(doc) }
-  if (!options.length && ctx.byName) return { options: [{ label: 'Regular', cloverItemId: MATCH_BY_NAME }] }
   return options.length ? { options } : null
 }
 

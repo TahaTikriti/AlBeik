@@ -1,7 +1,7 @@
 import type { Payload } from 'payload'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { dishPrices, type ShopItem, syncPricesFromClover } from './clover-prices'
+import { dishPrices, shopItemList, type ShopItem, syncPricesFromClover } from './clover-prices'
 
 type Item = Partial<ShopItem> & { name: string; price: number; id?: string }
 const full = (i: Item): ShopItem => ({ id: i.id ?? i.name.toUpperCase(), fixed: true, comboCents: null, ...i })
@@ -125,5 +125,37 @@ describe('syncPricesFromClover', () => {
     expect(result).toMatchObject({ notOnClover: [] })
     expect(update).toHaveBeenCalledTimes(1)
     expect(update).toHaveBeenCalledWith(expect.objectContaining({ id: 7, data: { price: 13.49, comboPrice: 19.08 } }))
+  })
+})
+
+describe('shopItemList: the admin\'s Clover item picker', () => {
+  it('lists the live shop\'s items by name, with their prices', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        Response.json({
+          elements: url.includes('/items?')
+            ? [
+                { id: 'TAWOUKSAND001', name: 'Chicken Tawouk Sandwich', price: 1349 },
+                { id: 'AYRAN00000001', name: 'Yogurt Ayran', price: 430 },
+                { id: 'GONE000000001', name: 'Old dish', price: 100, deleted: true },
+              ]
+            : [],
+        }),
+      ),
+    )
+    const env = { CLOVER_ENV: 'production', CLOVER_MERCHANT_ID: 'M1', CLOVER_API_TOKEN: 'token' } as unknown as NodeJS.ProcessEnv
+    expect(await shopItemList(env)).toEqual([
+      { id: 'TAWOUKSAND001', name: 'Chicken Tawouk Sandwich', price: 1349 },
+      { id: 'AYRAN00000001', name: 'Yogurt Ayran', price: 430 },
+    ])
+  })
+
+  it('offers nothing outside the live shop, so a test copy never saves sandbox IDs', async () => {
+    const fetch = vi.fn()
+    vi.stubGlobal('fetch', fetch)
+    const sandbox = { CLOVER_ENV: 'sandbox', CLOVER_MERCHANT_ID: 'M1', CLOVER_API_TOKEN: 'token' } as unknown as NodeJS.ProcessEnv
+    expect(await shopItemList(sandbox)).toBeNull()
+    expect(fetch).not.toHaveBeenCalled()
   })
 })

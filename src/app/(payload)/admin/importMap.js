@@ -1,5 +1,6 @@
 import { PriceCell as PriceCell_0aadab158ad40d9f738a3753fa24ab8b } from '../../../payload/admin/cells'
 import { AvailableCell as AvailableCell_0aadab158ad40d9f738a3753fa24ab8b } from '../../../payload/admin/cells'
+import { CloverItemField as CloverItemField_fd379b3463622e06055589a2cc9f58a7 } from '../../../payload/admin/CloverItemField'
 import { CentsCell as CentsCell_0aadab158ad40d9f738a3753fa24ab8b } from '../../../payload/admin/cells'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { RscEntryLexicalField as RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -25,6 +26,7 @@ import { VercelBlobClientUploadHandler as VercelBlobClientUploadHandler_16c82c5e
 export const importMap = {
   "/payload/admin/cells#PriceCell": PriceCell_0aadab158ad40d9f738a3753fa24ab8b,
   "/payload/admin/cells#AvailableCell": AvailableCell_0aadab158ad40d9f738a3753fa24ab8b,
+  "/payload/admin/CloverItemField#CloverItemField": CloverItemField_fd379b3463622e06055589a2cc9f58a7,
   "/payload/admin/cells#CentsCell": CentsCell_0aadab158ad40d9f738a3753fa24ab8b,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalField": RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e,

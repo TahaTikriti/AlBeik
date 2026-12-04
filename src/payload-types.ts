@@ -158,15 +158,15 @@ export interface MenuItem {
    */
   category: number | Category;
   /**
-   * In dollars, e.g. 11.65. For sandwiches, the sandwich alone.
+   * In dollars, e.g. 11.65. For sandwiches, the sandwich alone. A dish linked to Clover takes Clover's price every morning and can't be changed here: change it in Clover.
    */
   price?: number | null;
   /**
-   * Only for sandwiches sold as a combo (with fries and a drink).
+   * Only for sandwiches sold as a combo (with fries and a drink). Linked to Clover: the sandwich plus Clover's cheapest Combo choice.
    */
   comboPrice?: number | null;
   /**
-   * Optional, e.g. "Half portion" 5.10 or "12 pieces" 21.41.
+   * Optional, e.g. "Half portion" 5.10 or "12 pieces" 21.41. When each size is its own Clover item, Clover sets them.
    */
   sizes?:
     | {
@@ -192,7 +192,7 @@ export interface MenuItem {
    */
   available?: boolean | null;
   /**
-   * One row per way it is sold, e.g. "Sandwich" and "Combo", each with its Clover item ID. Sides and extras come from Clover automatically.
+   * One row per way it is sold, e.g. "6 pieces" and "12 pieces", each with its Clover item picked from the list. The names may differ from Clover's. Combos, sides and extras come from Clover automatically.
    */
   pickupOptions?:
     | {

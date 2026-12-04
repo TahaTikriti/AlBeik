@@ -8,7 +8,7 @@ import './dashboard.scss'
 type Result = { linked: number; pricesUpdated: number; unmatched: string[] }
 
 /**
- * Site settings → Ordering: links unlinked dishes to Clover items by name and
+ * Site settings → Ordering: links dishes without a live link to Clover items by name and
  * copies Clover's prices onto the site, so the menu shows what Clover charges.
  */
 export function CloverSync() {
@@ -38,9 +38,10 @@ export function CloverSync() {
   return (
     <div className="clover-sync">
       <p className="clover-sync__lead">
-        Links each dish to its Clover item by name and copies Clover&rsquo;s prices to the website.
-        Dishes it can&rsquo;t match are listed below: open the dish and paste its Clover item ID
-        under &ldquo;Online ordering (Clover)&rdquo;.
+        Links each dish that isn&rsquo;t linked yet (or whose Clover item is gone) to its Clover
+        item by name, then copies Clover&rsquo;s prices to the website. Dishes it can&rsquo;t match
+        are listed below: open the dish and pick its Clover item under &ldquo;Online ordering
+        (Clover)&rdquo;. Works on the live website only.
       </p>
       <Button buttonStyle="secondary" onClick={run} disabled={busy}>
         {busy ? 'Talking to Clover…' : 'Link dishes to Clover and update prices'}

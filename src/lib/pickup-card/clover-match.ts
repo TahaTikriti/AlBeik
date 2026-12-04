@@ -113,15 +113,3 @@ export function matchDishes(
   }
   return { linked, unmatched }
 }
-
-/** The site's display prices from Clover: the first option's and the Combo's, in dollars. */
-export function pricesFromClover(options: Option[], items: Map<string, CloverItem>) {
-  const prices: { price?: number; comboPrice?: number } = {}
-  const combo = options.find((o) => /combo/i.test(o.label))
-  const base = options.find((o) => o !== combo)
-  const baseItem = base && items.get(base.cloverItemId)
-  const comboItem = combo && items.get(combo.cloverItemId)
-  if (baseItem) prices.price = baseItem.price / 100
-  if (comboItem) prices.comboPrice = comboItem.price / 100
-  return prices
-}

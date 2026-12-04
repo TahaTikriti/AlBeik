@@ -4,6 +4,7 @@ import { previewUrl } from '@/lib/preview'
 
 import { authenticated, publishedOrAuthenticated } from '../access'
 import { revalidateSite } from '../hooks/revalidateSite'
+import { priceEditable, sizesEditable } from '../fields/cloverPriced'
 import { orderUrlField } from '../fields/orderUrl'
 import { slugField } from '../fields/slug'
 import { sortOrderField } from '../fields/sortOrder'
@@ -49,6 +50,22 @@ export const MenuItems: CollectionConfig = {
     afterChange: [revalidateSite.afterChange],
     afterDelete: [revalidateSite.afterDelete],
   },
+  endpoints: [
+    {
+      // GET /api/menu-items/clover-items: the live shop's items for the Clover item picker.
+      path: '/clover-items',
+      method: 'get',
+      handler: async (req) => {
+        if (!req.user) return Response.json({ error: 'Log in first.' }, { status: 401 })
+        const { shopItemList } = await import('@/lib/pickup-card/clover-prices')
+        try {
+          return Response.json({ items: await shopItemList() })
+        } catch {
+          return Response.json({ items: null, error: 'Clover did not answer.' }, { status: 502 })
+        }
+      },
+    },
+  ],
   fields: [
     { name: 'name', label: 'Dish name', type: 'text', required: true },
     slugField('name'),
@@ -67,10 +84,11 @@ export const MenuItems: CollectionConfig = {
           name: 'price',
           type: 'number',
           min: 0,
+          access: { update: priceEditable },
           admin: {
             step: 0.01,
             description:
-              'In dollars, e.g. 11.65. For sandwiches, the sandwich alone. Dishes on the shop\'s Clover take its price every morning: change prices in Clover.',
+              'In dollars, e.g. 11.65. For sandwiches, the sandwich alone. A dish linked to Clover takes Clover\'s price every morning and can\'t be changed here: change it in Clover.',
             components: { Cell: '/payload/admin/cells#PriceCell' },
           },
         },
@@ -79,9 +97,11 @@ export const MenuItems: CollectionConfig = {
           label: 'Combo price',
           type: 'number',
           min: 0,
+          access: { update: priceEditable },
           admin: {
             step: 0.01,
-            description: 'Only for sandwiches sold as a combo (with fries and a drink).',
+            description:
+              'Only for sandwiches sold as a combo (with fries and a drink). Linked to Clover: the sandwich plus Clover\'s cheapest Combo choice.',
             components: { Cell: '/payload/admin/cells#PriceCell' },
           },
         },
@@ -93,8 +113,10 @@ export const MenuItems: CollectionConfig = {
       type: 'array',
       maxRows: 3,
       labels: { singular: 'Size', plural: 'Sizes' },
+      access: { update: sizesEditable },
       admin: {
-        description: 'Optional, e.g. "Half portion" 5.10 or "12 pieces" 21.41.',
+        description:
+          'Optional, e.g. "Half portion" 5.10 or "12 pieces" 21.41. When each size is its own Clover item, Clover sets them.',
       },
       fields: [
         {
@@ -165,7 +187,7 @@ export const MenuItems: CollectionConfig = {
       admin: {
         initCollapsed: true,
         description:
-          'Links this dish to its Clover item(s) so customers can add it to their bag on the website. Use "Link dishes to Clover" in Site settings → Ordering to fill these in automatically.',
+          'Links this dish to its Clover item(s), so customers can order it on the website and its price follows Clover. Use "Link dishes to Clover" in Site settings → Ordering to fill these in automatically.',
       },
       fields: [
         {
@@ -176,7 +198,7 @@ export const MenuItems: CollectionConfig = {
           labels: { singular: 'Option', plural: 'Options' },
           admin: {
             description:
-              'One row per way it is sold, e.g. "Sandwich" and "Combo", each with its Clover item ID. Sides and extras come from Clover automatically.',
+              'One row per way it is sold, e.g. "6 pieces" and "12 pieces", each with its Clover item picked from the list. The names may differ from Clover\'s. Combos, sides and extras come from Clover automatically.',
           },
           fields: [
             {
@@ -186,13 +208,14 @@ export const MenuItems: CollectionConfig = {
                   name: 'label',
                   type: 'text',
                   required: true,
-                  admin: { placeholder: 'Sandwich' },
+                  admin: { placeholder: 'Sandwich', width: '40%' },
                 },
                 {
                   name: 'cloverItemId',
                   label: 'Clover item ID',
                   type: 'text',
                   required: true,
+                  admin: { width: '60%', components: { Field: '/payload/admin/CloverItemField#CloverItemField' } },
                   validate: (value: string | null | undefined) =>
                     /^[A-Z0-9]{13}$/.test(value ?? '') ||
                     'A Clover item ID is 13 capital letters and digits.',

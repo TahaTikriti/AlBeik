@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { matchDishes, pricesFromClover } from './clover-match'
+import { matchDishes } from './clover-match'
 
 const items = [
   { id: 'TAWOUK0000001', name: 'Chicken Tawouk Sandwich', price: 1165 },
@@ -80,25 +80,5 @@ describe('matchDishes', () => {
   it('leaves dishes that are already linked alone', () => {
     const result = matchDishes([{ id: 4, name: 'Hummus', hasLinks: true }], items)
     expect(result).toEqual({ linked: [], unmatched: [] })
-  })
-})
-
-describe('pricesFromClover', () => {
-  const byId = new Map(items.map((item) => [item.id, item]))
-
-  it('sets the price from the first option and the combo price from the Combo option', () => {
-    expect(
-      pricesFromClover(
-        [
-          { label: 'Sandwich', cloverItemId: 'TAWOUK0000001' },
-          { label: 'Combo', cloverItemId: 'TAWOUK0000002' },
-        ],
-        byId,
-      ),
-    ).toEqual({ price: 11.65, comboPrice: 17.24 })
-  })
-
-  it('changes nothing for an option Clover no longer has', () => {
-    expect(pricesFromClover([{ label: 'Regular', cloverItemId: 'GONE000000001' }], byId)).toEqual({})
   })
 })

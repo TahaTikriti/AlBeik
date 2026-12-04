@@ -66,17 +66,29 @@ export function dishPrices(
   return prices
 }
 
-type PriceConfig = { platform: string; token: string }
+/** Rebuilds every page, so the menu shows new prices or links. */
+export function republishMenu() {
+  try {
+    revalidatePath('/', 'layout')
+  } catch {
+    // Outside a Next.js request (a script): the next deploy shows them.
+  }
+}
 
-/** Only the live shop sets prices; a sandbox's are test data. */
-function priceConfig(env: NodeJS.ProcessEnv): PriceConfig | null {
+export type LiveShopConfig = { platform: string; token: string }
+
+/**
+ * Only the live shop sets prices and links: a sandbox's items are test data,
+ * and preview and production share one database.
+ */
+export function liveShopConfig(env: NodeJS.ProcessEnv): LiveShopConfig | null {
   const merchantId = env.CLOVER_MERCHANT_ID?.trim()
   const token = env.CLOVER_API_TOKEN?.trim()
   if (env.CLOVER_ENV?.trim() !== 'production' || !merchantId || !token) return null
   return { platform: cloverUrls('production').platform + encodeURIComponent(merchantId) + '/', token }
 }
 
-async function cloverList(config: PriceConfig, path: string): Promise<Record<string, unknown>[]> {
+async function cloverList(config: LiveShopConfig, path: string): Promise<Record<string, unknown>[]> {
   const all: Record<string, unknown>[] = []
   for (let offset = 0; offset < 10_000; offset += 1000) {
     const response = await fetch(config.platform + path + '&limit=1000&offset=' + offset, {
@@ -94,9 +106,9 @@ async function cloverList(config: PriceConfig, path: string): Promise<Record<str
   return all
 }
 
-type Shop = { byName: Map<string, ShopItem>; byId: Map<string, ShopItem> }
+export type Shop = { byName: Map<string, ShopItem>; byId: Map<string, ShopItem> }
 
-async function readShop(config: PriceConfig): Promise<Shop> {
+export async function readShop(config: LiveShopConfig): Promise<Shop> {
   const [items, groups] = await Promise.all([
     cloverList(config, 'items?expand=modifierGroups'),
     cloverList(config, 'modifier_groups?expand=modifiers'),
@@ -136,9 +148,13 @@ const sameSizes = (a: Size[] | undefined, b: Size[]) =>
 
 /** Sets every dish's site prices to the shop's Clover prices; republishes the menu if any changed. */
 export async function syncPricesFromClover(payload: Payload, env: NodeJS.ProcessEnv = process.env): Promise<PriceSyncResult> {
-  const config = priceConfig(env)
+  const config = liveShopConfig(env)
   if (!config) return { skipped: 'Prices sync only from the live shop (CLOVER_ENV=production with its merchant ID and API token).' }
-  const shop = await readShop(config)
+  return applyShopPrices(payload, await readShop(config))
+}
+
+/** The price step shared by the nightly sync and the admin's Link button. */
+export async function applyShopPrices(payload: Payload, shop: Shop) {
   const { docs } = await payload.find({
     collection: 'menu-items',
     pagination: false,
@@ -176,12 +192,16 @@ export async function syncPricesFromClover(payload: Payload, env: NodeJS.Process
       to,
     })
   }
-  if (changed.length) {
-    try {
-      revalidatePath('/', 'layout')
-    } catch {
-      // Outside a Next.js request (a script): the next deploy shows the prices.
-    }
-  }
+  if (changed.length) republishMenu()
   return { changed, notOnClover }
+}
+
+/** The live shop's items, A to Z, for the admin's Clover item picker; null outside the live shop. */
+export async function shopItemList(env: NodeJS.ProcessEnv = process.env) {
+  const config = liveShopConfig(env)
+  if (!config) return null
+  const { byId } = await readShop(config)
+  return [...byId.values()]
+    .map(({ id, name, price }) => ({ id, name, price }))
+    .sort((a, b) => a.name.localeCompare(b.name))
 }

@@ -101,9 +101,10 @@ describe('dish view model on a Clover sandbox deployment', () => {
   const unlinked = { ...doc, pickupOptions: [] } as unknown as MenuItem
   const ctx = { store, showPrices: true, pickup: true, byName: true }
 
-  it('offers an unlinked dish for matching by name, and keeps real links', () => {
-    expect(toMenuItem(unlinked, ctx)?.pickup).toEqual({ options: [{ label: 'Regular', cloverItemId: MATCH_BY_NAME }] })
-    expect(toMenuItem(doc, ctx)?.pickup?.options[0]?.cloverItemId).toBe('ABCDEFGHJKMN1')
+  it('matches every dish by name: saved links are the live shop\'s IDs, unknown to the sandbox', () => {
+    const byName = { options: [{ label: 'Regular', cloverItemId: MATCH_BY_NAME }] }
+    expect(toMenuItem(unlinked, ctx)?.pickup).toEqual(byName)
+    expect(toMenuItem(doc, ctx)?.pickup).toEqual(byName)
     expect(toMenuItem(unlinked, { ...ctx, pickup: false })?.pickup).toBeNull()
   })
 })

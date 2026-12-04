@@ -47,7 +47,7 @@ export const SiteSettings: GlobalConfig = {
       handler: async (req) => {
         if (!req.user) return Response.json({ error: 'Log in first.' }, { status: 401 })
         try {
-          return Response.json(await syncDishesWithClover(req))
+          return Response.json(await syncDishesWithClover(req.payload))
         } catch (error) {
           const status = error instanceof CardError ? error.status : 502
           const message =
