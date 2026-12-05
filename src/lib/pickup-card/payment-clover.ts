@@ -190,3 +190,17 @@ export async function printOrder(config: Sandbox, orderId: string) {
   }
   return id(event)
 }
+
+/** Online baskets have at most 50 lines. Only an explicit flag on every line confirms printing. */
+export async function readKitchenTicket(config: CloverConfig, orderId: string) {
+  const data = await request(
+    platform(config) + '/orders/' + encodeURIComponent(orderId) + '/line_items?limit=1000',
+    config.restToken,
+  )
+  const lines = elements(data)
+  if (lines.length && lines.every((line) => record(line).printed === true))
+    return 'Clover marks every item printed.'
+  if (lines.some((line) => record(line).printed === true))
+    return 'Clover marks some items printed. Check the remaining items with the kitchen.'
+  return 'Printing is unconfirmed. Check the kitchen before printing from Clover Orders.'
+}

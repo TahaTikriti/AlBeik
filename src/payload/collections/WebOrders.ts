@@ -20,6 +20,14 @@ export const WebOrders: CollectionConfig = {
   defaultSort: '-createdAt',
   endpoints: [
     {
+      path: '/:id/kitchen-ticket',
+      method: 'get',
+      handler: async (req) => {
+        const { checkKitchenTicket } = await import('@/lib/pickup-card/kitchen-ticket')
+        return checkKitchenTicket(req)
+      },
+    },
+    {
       // The live screen calls this each poll: orders the customer stopped watching still settle.
       path: '/reconcile',
       method: 'post',
@@ -58,8 +66,8 @@ export const WebOrders: CollectionConfig = {
       required: true,
       defaultValue: 'not-requested',
       options: [
-        { label: 'Printing', value: 'requested' },
-        { label: 'Not confirmed: print from Clover Orders', value: 'unconfirmed' },
+        { label: 'Print requested', value: 'requested' },
+        { label: 'Unconfirmed · check the kitchen', value: 'unconfirmed' },
         { label: 'Not sent', value: 'not-requested' },
       ],
     },

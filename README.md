@@ -84,13 +84,11 @@ git diff main --stat -- src/payload src/lib src/seed src/migrations
 
 To enable direct pickup, run `pnpm migrate` and enter the public Clover Online Ordering URL in **Site settings → Ordering → Clover pickup link**. Pickup opens the restaurant’s full Clover menu, where guests choose their food and pay. Confirm pickup is enabled on that Clover storefront and verify a paid order reaches the POS and kitchen before publishing the link. Clearing the field restores the marketplace pickup options. For a local demo without Postgres, provide the public link via `CLOVER_PICKUP_URL` before starting the site.
 
-### Embedded pickup spike
+### Website pickup checkout
 
-Start with `PICKUP_CARD_SPIKE_MODE=preview pnpm dev` and open `/order/pickup-card-spike`. Add a Chicken Tawouk combo with extra sauce to see the AlBeik checkout and complete a simulated payment with sample prices and tax. Checkout opens a waiting page that checks the same payment attempt and resumes after refreshing the tab.
+Open `/order/pickup` with **Online pickup on the website** enabled under **Site settings → Ordering**. For a local demo, use `PICKUP_MODE=preview`. For a connected test, use `PICKUP_MODE=clover`, `CLOVER_ENV=sandbox`, and the test merchant's five Clover values in [.env.example](.env.example). Use an isolated test database for connected QA. The CMS stores checkout attempts and web orders in Postgres.
 
-For a connected test, open the US test merchant in Clover's developer sandbox. Add a fixed-price item, assign an optional modifier group, and enable a pickup order type. In that test merchant's Settings, generate a **Hosted iFrame + API/SDK** Ecommerce token pair and a REST token with inventory read and order read/write permissions. Set the sandbox values described in `.env.example` in `.env.local` and select `PICKUP_CARD_SPIKE_MODE=sandbox`. The menu mapping pairs published AlBeik slugs with test merchant inventory and modifier IDs. The page uses AlBeik photos and descriptions and reads prices, stock, and taxes from the test merchant.
-
-Pay with a [Clover sandbox test card](https://docs.clover.com/dev/docs/test-card-numbers), then verify the same pickup order ID, item, modifier, total, and payment in Clover Sales activity. Check kitchen output on a configured Clover device. The spike stores attempt IDs and results in `.pickup-card-spike/` on a single machine, requires a persistent filesystem, and uses sandbox endpoints exclusively.
+Checkout gets the itemized total from Clover, creates and checks the order, charges that order, then requests a kitchen ticket. If the payment response is lost, recheck the original attempt before collecting payment again. Open **Admin → Web orders today → Check ticket in Clover** for a paid order. A print request alone cannot confirm that paper reached the kitchen. [Staff and launch checks](docs/website-pickup-checks.md)
 
 The DoorDash and Uber Eats buttons use this fallback chain:
 

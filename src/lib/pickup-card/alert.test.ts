@@ -38,8 +38,21 @@ describe('sendOrderAlert', () => {
     expect(body.to).toEqual(['owner@example.com'])
     expect(body.subject).toBe('New pickup order · Rami · $38.86')
     expect(body.text).toContain('2 × Chicken Tawouk Combo + Fries')
+    expect(body.text).toContain('Kitchen ticket requested')
     expect(body.text).toContain('6:40 PM')
     expect(body.text).toContain('(816) 216-1703')
+  })
+
+  it('alerts staff to check the kitchen for a paid order with an unconfirmed print', async () => {
+    vi.stubEnv('RESEND_API_KEY', 're_test')
+    const send = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+      const { text } = JSON.parse(String(init?.body))
+      expect(text).toContain('Kitchen print unconfirmed')
+      expect(text).toContain('ORDER1234')
+      return new Response('{}')
+    })
+    expect(await sendOrderAlert({ ...order, printStatus: 'unconfirmed' }, 'owner@example.com', send)).toBe('sent')
+    expect(send).toHaveBeenCalledOnce()
   })
 
   it('reports a failed send without throwing', async () => {

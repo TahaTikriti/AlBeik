@@ -33,6 +33,39 @@ function phoneLabel(e164: string) {
   return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : e164
 }
 
+function KitchenTicket({ order }: { order: WebOrder }) {
+  const [checking, setChecking] = useState(false)
+  const [message, setMessage] = useState('')
+  if (order.cloverOrderId?.startsWith('TEST-')) return <span>Simulated kitchen ticket</span>
+
+  async function check() {
+    setChecking(true)
+    try {
+      const response = await fetch(`/api/web-orders/${order.id}/kitchen-ticket`, { cache: 'no-store' })
+      const result = await response.json()
+      setMessage(result.message || 'Could not check this ticket. Open the original order in Clover.')
+    } catch {
+      setMessage('Could not check this ticket. Open the original order in Clover.')
+    } finally {
+      setChecking(false)
+    }
+  }
+  return (
+    <div className="ab-orders__kitchen">
+      <span>{order.printStatus === 'requested' ? 'Print requested' : 'Kitchen print unconfirmed'}</span>
+      {order.cloverOrderId && (
+        <>
+          <div>Clover order {order.cloverOrderId}</div>
+          <button type="button" onClick={check} disabled={checking}>
+            {checking ? 'Checking…' : 'Check ticket in Clover'}
+          </button>
+        </>
+      )}
+      {message && <div role="status">{message}</div>}
+    </div>
+  )
+}
+
 /** A short two-note chime, made in the browser (no sound file to load). */
 function chime(context: AudioContext) {
   const start = context.currentTime
@@ -175,14 +208,10 @@ export function WebOrdersLive({ timeZone }: { timeZone: string }) {
               <div className="ab-orders__money">
                 <strong>{order.totalCents != null ? money.format(order.totalCents / 100) : '—'}</strong>
                 <span className="ab-orders__status">{STATUS[order.status]}</span>
-                {order.status === 'paid' ? (
-                  <span className="ab-orders__kitchen">
-                    {order.printStatus === 'requested' ? 'Printed' : 'Print it from Clover Orders'}
-                  </span>
-                ) : null}
+                {order.status === 'paid' && <KitchenTicket order={order} />}
               </div>
               {order.status === 'review' ? (
-                <p className="ab-orders__note">Check this order in Clover before making it.</p>
+                <p className="ab-orders__note">Check the original payment in Clover before preparing the order or collecting payment again.</p>
               ) : null}
             </li>
           ))}

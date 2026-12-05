@@ -26,6 +26,9 @@ export async function sendOrderAlert(
     '',
     ...(order.lines ?? []).map((line) => `${line.quantity} × ${line.name}`),
     '',
+    order.printStatus === 'requested'
+      ? 'Kitchen ticket requested. Check the kitchen if it is missing.'
+      : 'Kitchen print unconfirmed. Check for the ticket before printing the paid order from Clover Orders.',
     ready ? `Ready around ${ready}` : null,
     order.phone ? `Phone: ${order.phone.startsWith('+1') ? displayPhone(order.phone) : order.phone}` : null,
     order.cloverOrderId ? `Clover order: ${order.cloverOrderId}` : null,
