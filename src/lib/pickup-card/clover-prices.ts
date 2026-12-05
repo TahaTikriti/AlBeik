@@ -56,8 +56,11 @@ export function dishPrices(
   const first = found[0]?.item
   if (!first?.fixed) return null
   const prices: DishPrices = { price: dollars(first.price) }
-  if (dish.comboPrice !== null && first.comboCents !== null)
-    prices.comboPrice = dollars(first.price + first.comboCents)
+  if (dish.comboPrice !== null) {
+    const combo = found.find(({ label, item }) => normalizeName(label) === 'combo' && item.fixed)
+    if (combo) prices.comboPrice = dollars(combo.item.price)
+    else if (first.comboCents !== null) prices.comboPrice = dollars(first.price + first.comboCents)
+  }
   if (dish.sizes.length)
     prices.sizes = dish.sizes.map((size) => {
       const match = found.slice(1).find((o) => normalizeName(o.label) === normalizeName(size.label))
@@ -116,8 +119,11 @@ export async function readShop(config: LiveShopConfig): Promise<Shop> {
   const comboGroups = new Map<string, number>()
   for (const group of groups) {
     if (typeof group.id !== 'string' || typeof group.name !== 'string' || normalizeName(group.name) !== 'combo') continue
-    const modifiers = (group.modifiers as { elements?: { price?: unknown }[] } | undefined)?.elements ?? []
-    const prices = modifiers.flatMap((m) => (typeof m.price === 'number' ? [m.price] : []))
+    const modifiers = (group.modifiers as { elements?: { price?: number; available?: boolean }[] } | undefined)?.elements ?? []
+    const prices = modifiers.flatMap((modifier) => {
+      const cents = modifier.price ?? 0
+      return modifier.available !== false && Number.isSafeInteger(cents) && cents >= 0 ? [cents] : []
+    })
     if (prices.length) comboGroups.set(group.id, Math.min(...prices))
   }
   const shop: Shop = { byName: new Map(), byId: new Map() }
