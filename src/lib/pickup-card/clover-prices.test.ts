@@ -31,6 +31,14 @@ describe('dishPrices: the site shows what the shop charges', () => {
     expect(dishPrices(dish('AlBeik Smashed Burger', { comboPrice: 16.69 }), items)).toEqual({ price: 11.65, comboPrice: 17.24 })
   })
 
+  it('syncs a separately linked combo at its full Clover price after a website rename', () => {
+    const items = [{ id: 'WRAP', name: 'Wrap', price: 900 }, { id: 'MEAL', name: 'Wrap Combo', price: 1499 }]
+    const linked = dish('Tawouk', { comboPrice: 12, options: [
+      { label: 'Sandwich', cloverItemId: 'WRAP' }, { label: 'Combo', cloverItemId: 'MEAL' },
+    ] })
+    expect(dishPrices(linked, shop(items), byId(items))).toEqual({ price: 9, comboPrice: 14.99 })
+  })
+
   it('prices other sizes from their own Clover items', () => {
     const items = shop([
       { name: 'charboiled wings 6pcs', price: 1143 },
@@ -96,7 +104,7 @@ describe('syncPricesFromClover', () => {
           })
         if (url.includes('/modifier_groups?'))
           return Response.json({
-            elements: [{ id: 'COMBOGROUP001', name: 'Combo', modifiers: { elements: [{ price: 559 }, { price: 699 }] } }],
+            elements: [{ id: 'COMBOGROUP001', name: 'Combo', modifiers: { elements: [{ price: 50, available: false }, { price: 559 }, { price: 699 }] } }],
           })
         throw new Error('Unexpected Clover request ' + url)
       }),
