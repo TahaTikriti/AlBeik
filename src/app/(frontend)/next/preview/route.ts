@@ -3,7 +3,7 @@ import { draftMode, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { getPayload } from 'payload'
 
-import { safeRedirectPath } from '@/lib/preview'
+import { previewSecret, safeRedirectPath } from '@/lib/preview'
 
 /**
  * Entry point for the admin's live preview and preview button: checks the
@@ -14,7 +14,7 @@ import { safeRedirectPath } from '@/lib/preview'
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url)
   const path = safeRedirectPath(searchParams.get('path'))
-  const secret = process.env.PREVIEW_SECRET
+  const secret = previewSecret()
 
   if (!secret || searchParams.get('previewSecret') !== secret) {
     return new Response('Invalid preview link.', { status: 403 })

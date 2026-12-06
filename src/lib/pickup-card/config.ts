@@ -35,22 +35,32 @@ export function cloverUrls(env: CloverEnv) {
   return HOSTS[env]
 }
 
+/** The admin's Online ordering choice (Site settings → Ordering). */
+export type OnlineOrdering = 'off' | 'demo' | 'live'
+/** `preview` simulates payments with a fixture menu; `clover` charges through Clover. */
+export type PickupMode = CardConfig['mode']
+
 /**
- * PICKUP_MODE turns online pickup on: `preview` simulates payments with a
- * fixture menu, `clover` connects to Clover (CLOVER_ENV picks sandbox or
- * production). Every key is server-side only except the public iframe key.
- */
-/**
- * The green test copy: real Clover checkout against the sandbox. It shares the
- * live site's database, so it ignores the admin switch and opening hours there
- * and takes test orders around the clock.
+ * The green test copy: a deployment holding Clover sandbox keys (CLOVER_ENV
+ * isn't `production`). It shares the live site's database, so it ignores the
+ * admin's Online ordering choice and opening hours and takes test orders at
+ * any hour.
  */
 export function isTestCopy(env: NodeJS.ProcessEnv = process.env) {
-  return env.PICKUP_MODE?.trim() === 'clover' && env.CLOVER_ENV?.trim() !== 'production'
+  return env.CLOVER_ENV?.trim() !== 'production' && Boolean(env.CLOVER_MERCHANT_ID?.trim())
 }
 
-export function getCardConfig(env: NodeJS.ProcessEnv = process.env): CardConfig {
-  const mode = env.PICKUP_MODE?.trim()
+/** How the site sells: the admin decides, except on the test copy. Null when ordering is off. */
+export function pickupMode(
+  setting: OnlineOrdering | null | undefined,
+  env: NodeJS.ProcessEnv = process.env,
+): PickupMode | null {
+  if (isTestCopy(env) || setting === 'live') return 'clover'
+  return setting === 'demo' ? 'preview' : null
+}
+
+/** Every Clover key is server-side only except the public iframe key. CLOVER_ENV picks sandbox or production. */
+export function getCardConfig(mode: PickupMode | null, env: NodeJS.ProcessEnv = process.env): CardConfig {
   if (mode === 'preview') return { mode }
   if (mode !== 'clover') throw new CardError('Online pickup is switched off.', 404)
   const cloverEnv: CloverEnv = env.CLOVER_ENV?.trim() === 'production' ? 'production' : 'sandbox'

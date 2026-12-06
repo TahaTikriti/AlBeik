@@ -86,7 +86,7 @@ To enable direct pickup, run `pnpm migrate` and enter the public Clover Online O
 
 ### Website pickup checkout
 
-Open `/order/pickup` with **Online pickup on the website** enabled under **Site settings → Ordering**. For a local demo, use `PICKUP_MODE=preview`. For a connected test, use `PICKUP_MODE=clover`, `CLOVER_ENV=sandbox`, and the test merchant's five Clover values in [.env.example](.env.example). Use an isolated test database for connected QA. The CMS stores checkout attempts and web orders in Postgres.
+Online ordering is switched **Off / Demo / On** in **Site settings → Ordering**, then open `/order/pickup`. Demo simulates payments and needs no Clover account. On charges through Clover with the five production Clover values in [.env.example](.env.example). For a connected test, set `CLOVER_ENV=sandbox` and the test merchant's values: that copy always takes test orders, at any hour. Use an isolated test database for connected QA. The CMS stores checkout attempts and web orders in Postgres.
 
 Checkout gets the itemized total from Clover, creates and checks the order, charges that order, then requests a kitchen ticket. If the payment response is lost, recheck the original attempt before collecting payment again. Open **Admin → Web orders today → Check ticket in Clover** for a paid order. A print request alone cannot confirm that paper reached the kitchen. [Staff and launch checks](docs/website-pickup-checks.md)
 
@@ -120,7 +120,7 @@ Clicks are tracked as Umami custom events (`order_sheet_open`, `order_click` wit
 
 - **Database.** Storage → Create → Neon (free), connected to the project. It sets `DATABASE_URL` (pooled, used by the site) and `DATABASE_URL_UNPOOLED` (used for migrations).
 - **Photo storage.** Storage → Create → Blob, connected to the project. It sets `BLOB_READ_WRITE_TOKEN`, and uploads go to Vercel Blob (without it they'd go to the local `media/` folder, which Vercel doesn't keep).
-- **Secrets.** `PAYLOAD_SECRET` and `PREVIEW_SECRET` (random, see `.env.example`), and `NEXT_PUBLIC_SERVER_URL` set to the real domain.
+- **Secrets.** `PAYLOAD_SECRET` (random, see `.env.example`). The preview secret derives from it and the site's address comes from Vercel.
 - **Build command**, in the project's settings rather than a `vercel.json`, so the demo project isn't affected: `DATABASE_URL="$DATABASE_URL_UNPOOLED" pnpm migrate && pnpm build`.
 - **Content.** Once, from your machine with the project's variables (`vercel env pull`): `pnpm migrate && pnpm seed`. It fills the empty database and uploads the photos and hero video to Blob.
 

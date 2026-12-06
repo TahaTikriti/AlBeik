@@ -106,7 +106,7 @@ export function demoSite(url: string): SiteVM {
     socials: content.socials.map(toSocial),
     seo: { description: content.siteSettings.defaultDescription, ogImage: null },
     banner: toBanner(content.banner),
-    pickup: { enabled: demoPickup, prepMinutes: 20, alwaysOpen: false },
+    pickup: { enabled: demoPickup, mode: demoPickup ? 'preview' : null, prepMinutes: 20, alwaysOpen: false },
   }
 }
 

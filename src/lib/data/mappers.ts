@@ -1,5 +1,5 @@
 import { completeHours, formatHours } from '@/lib/hours'
-import { isTestCopy } from '@/lib/pickup-card/config'
+import { isTestCopy, pickupMode } from '@/lib/pickup-card/config'
 import { resolveOrderLinks, type StoreOrderUrls } from '@/lib/order'
 import { parseEmphasis, plainText } from '@/lib/text'
 import type { Category, Homepage, Media, MenuItem, SiteSetting, Testimonial } from '@/payload-types'
@@ -251,16 +251,15 @@ export function toSocial(social: { platform: SocialPlatform; url: string }): Soc
 }
 
 /**
- * `pickupConfigured`: the server has PICKUP_MODE set. Both it and the admin
- * switch must be on before the site sells online. `alwaysOpen`: the sandbox
- * test copy, which ignores the shared admin switch and opening hours.
+ * Online ordering follows the admin's choice (off, demo, on), except on the
+ * sandbox test copy, which ignores it and the opening hours (`alwaysOpen`).
  */
 export function toSite(
   settings: SiteSetting,
   url: string,
-  pickupConfigured = Boolean(process.env.PICKUP_MODE),
-  alwaysOpen = isTestCopy(),
+  env: NodeJS.ProcessEnv = process.env,
 ): SiteVM {
+  const mode = pickupMode(settings.onlineOrdering, env)
   return {
     name: settings.siteName,
     // TODO(cms): a Site settings field; the demo content sets it today.
@@ -278,9 +277,10 @@ export function toSite(
     },
     banner: toBanner(settings.banner),
     pickup: {
-      enabled: (Boolean(settings.onlinePickup) || alwaysOpen) && pickupConfigured,
+      enabled: mode !== null,
+      mode,
       prepMinutes: settings.prepMinutes ?? 20,
-      alwaysOpen,
+      alwaysOpen: isTestCopy(env),
     },
   }
 }

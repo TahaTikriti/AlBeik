@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { isIP } from 'node:net'
 
-import { getMenuPageData } from '@/lib/data'
+import { getMenuPageData, getSite } from '@/lib/data'
 import type { SiteVM } from '@/lib/data/types'
 import { pickupWindow } from '@/lib/hours'
 import { loadCardProducts, quoteCardBasket } from './catalog'
@@ -29,7 +29,7 @@ export async function currentQuote(config: CardConfig, lines: unknown) {
 export async function checkoutResponse(action: (config: CardConfig) => Promise<unknown>) {
   const headers = { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' }
   try {
-    return Response.json(await action(getCardConfig()), { headers })
+    return Response.json(await action(getCardConfig((await getSite()).pickup.mode)), { headers })
   } catch (error) {
     if (error instanceof CardError) {
       return Response.json(

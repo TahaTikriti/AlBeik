@@ -1,5 +1,7 @@
 import type { PayloadHandler } from 'payload'
 
+import { getSite } from '@/lib/data'
+
 import { getCardConfig } from './config'
 import { readKitchenTicket } from './payment-clover'
 
@@ -22,7 +24,7 @@ export const checkKitchenTicket: PayloadHandler = async (req) => {
   if (order.status !== 'paid' || !order.cloverOrderId)
     return respond('A paid Clover order is required.', 409)
   try {
-    const config = getCardConfig()
+    const config = getCardConfig((await getSite()).pickup.mode)
     if (config.mode !== 'clover' || !order.attemptId.startsWith(config.merchantId + ':'))
       return respond('Open the Clover environment where this order was placed.', 409)
     return respond(await readKitchenTicket(config, order.cloverOrderId))

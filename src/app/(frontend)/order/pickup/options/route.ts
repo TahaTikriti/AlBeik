@@ -18,7 +18,7 @@ export async function GET(request: Request) {
     if (!site.pickup.enabled) throw new CardError('Not sold online.', 404)
     const products = await cached(async () => {
       await takeSlot(await checkoutStore(), 'options', requestAddress(request), new Date())
-      return currentProducts(getCardConfig())
+      return currentProducts(getCardConfig(site.pickup.mode))
     })
     return Response.json(
       { products },

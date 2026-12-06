@@ -749,17 +749,13 @@ export interface SiteSetting {
    */
   timezone?: string | null;
   /**
-   * Customers add dishes to a bag and pay on the website; the order goes straight to Clover. Untick to pause it (pickup buttons go back to the apps).
+   * On: customers add dishes to a bag and pay on the website, and the order goes straight to Clover. Demo: the same, but payments are simulated and nothing reaches Clover. Off: pickup buttons go to the delivery apps.
    */
-  onlinePickup?: boolean | null;
+  onlineOrdering: 'off' | 'demo' | 'live';
   /**
    * Shown as the ready time. Online orders stop this many minutes before closing.
    */
   prepMinutes?: number | null;
-  /**
-   * Optional. Sends an email for every paid web order.
-   */
-  orderAlertEmail?: string | null;
   /**
    * Paste the public ordering link from Clover Online Ordering. Leave blank to use the other pickup options.
    */
@@ -899,9 +895,8 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   logo?: T;
   showPrices?: T;
   timezone?: T;
-  onlinePickup?: T;
+  onlineOrdering?: T;
   prepMinutes?: T;
-  orderAlertEmail?: T;
   cloverPickupUrl?: T;
   doordashStoreUrl?: T;
   uberEatsStoreUrl?: T;

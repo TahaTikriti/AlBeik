@@ -24,7 +24,7 @@ export function SiteShell({ site, children }: { site: SiteVM; children: ReactNod
       <a href="#main" className="skip-link">
         {copy.skipToContent}
       </a>
-      <EnvironmentStrip />
+      <EnvironmentStrip mode={site.pickup.mode} />
       {site.banner ? <OfferBanner banner={site.banner} /> : null}
       <Header site={site} />
       {/* overflow-x: clip keeps anything mid-animation (a title sliding in from

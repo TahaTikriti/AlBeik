@@ -36,6 +36,7 @@ import {
   toTestimonial,
 } from './mappers'
 import { pairings } from './pairings'
+import { isTestCopy, pickupMode } from '@/lib/pickup-card/config'
 import type {
   AboutPageData,
   CateringPageData,
@@ -72,14 +73,6 @@ const getSettings = cache(async () => {
   return payload.findGlobal({ slug: 'site-settings', depth: 1, overrideAccess: false })
 })
 
-/** Where the paid-order email goes (admin-only field); null in demo mode or when unset. */
-export async function getOrderAlertEmail(): Promise<string | null> {
-  if (!cmsEnabled) return null
-  const payload = await getPayloadClient()
-  const settings = await payload.findGlobal({ slug: 'site-settings', depth: 0, overrideAccess: true })
-  return settings.orderAlertEmail || null
-}
-
 export const getSite = cache(async (): Promise<SiteVM> =>
   cmsEnabled ? toSite(await getSettings(), SERVER_URL) : demoSite(SERVER_URL),
 )
@@ -95,12 +88,13 @@ async function findItems(where: Where | null, { draft }: LoadOptions): Promise<M
     draft,
     overrideAccess: draft,
   })
+  const mode = pickupMode(settings.onlineOrdering)
   const ctx = {
     store: settings,
     showPrices: settings.showPrices ?? false,
-    pickup: Boolean(settings.onlinePickup) && Boolean(process.env.PICKUP_MODE),
-    demo: process.env.PICKUP_MODE?.trim() === 'preview',
-    byName: process.env.PICKUP_MODE?.trim() === 'clover' && process.env.CLOVER_ENV?.trim() !== 'production',
+    pickup: mode !== null,
+    demo: mode === 'preview',
+    byName: isTestCopy(),
   }
   return docs.flatMap((doc) => toMenuItem(doc, ctx) ?? [])
 }

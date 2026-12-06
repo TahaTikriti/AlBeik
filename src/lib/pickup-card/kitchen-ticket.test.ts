@@ -3,6 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { checkKitchenTicket } from './kitchen-ticket'
 
+// The admin has online ordering on (live).
+vi.mock('@/lib/data', () => ({ getSite: async () => ({ pickup: { mode: 'clover' } }) }))
+
 const order = { status: 'paid', cloverOrderId: 'ORDER1', attemptId: 'M1:attempt' }
 const findByID = vi.fn()
 const req = {
@@ -15,7 +18,6 @@ const clover = vi.fn()
 describe('staff kitchen ticket lookup', () => {
   beforeEach(() => {
     for (const [key, value] of Object.entries({
-      PICKUP_MODE: 'clover',
       CLOVER_ENV: 'sandbox',
       CLOVER_MERCHANT_ID: 'M1',
       CLOVER_PUBLIC_KEY: 'test',

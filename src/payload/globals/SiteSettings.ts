@@ -97,41 +97,32 @@ export const SiteSettings: GlobalConfig = {
               admin: { components: { Field: '/payload/admin/CloverSync#CloverSync' } },
             },
             {
-              name: 'onlinePickup',
-              label: 'Online pickup on the website',
-              type: 'checkbox',
-              defaultValue: false,
+              name: 'onlineOrdering',
+              label: 'Online ordering on the website',
+              type: 'radio',
+              required: true,
+              defaultValue: 'off',
+              options: [
+                { label: 'Off', value: 'off' },
+                { label: 'Demo (nothing is charged)', value: 'demo' },
+                { label: 'On (real orders and payments)', value: 'live' },
+              ],
               admin: {
+                layout: 'horizontal',
                 description:
-                  'Customers add dishes to a bag and pay on the website; the order goes straight to Clover. Untick to pause it (pickup buttons go back to the apps).',
+                  'On: customers add dishes to a bag and pay on the website, and the order goes straight to Clover. Demo: the same, but payments are simulated and nothing reaches Clover. Off: pickup buttons go to the delivery apps.',
               },
             },
             {
-              type: 'row',
-              fields: [
-                {
-                  name: 'prepMinutes',
-                  label: 'Prep time (minutes)',
-                  type: 'number',
-                  defaultValue: 20,
-                  min: 5,
-                  max: 90,
-                  admin: {
-                    description:
-                      'Shown as the ready time. Online orders stop this many minutes before closing.',
-                  },
-                },
-                {
-                  name: 'orderAlertEmail',
-                  label: 'Email new orders to',
-                  type: 'email',
-                  // Settings are public (the site reads them); this address isn't.
-                  access: { read: ({ req }) => Boolean(req.user) },
-                  admin: {
-                    description: 'Optional. Sends an email for every paid web order.',
-                  },
-                },
-              ],
+              name: 'prepMinutes',
+              label: 'Prep time (minutes)',
+              type: 'number',
+              defaultValue: 20,
+              min: 5,
+              max: 90,
+              admin: {
+                description: 'Shown as the ready time. Online orders stop this many minutes before closing.',
+              },
             },
             {
               name: 'cloverPickupUrl',

@@ -1,7 +1,5 @@
-import { after } from 'next/server'
 
 import { getSite } from '@/lib/data'
-import { orderAlert } from '@/lib/pickup-card/alert-hook'
 import { checkoutStore } from '@/lib/pickup-card/checkout-store'
 import {
   assertOrderingOpen,
@@ -68,7 +66,6 @@ export async function POST(request: Request) {
         }
         return prepared
       },
-      orderAlert(after, site.timezone),
     )
   })
 }

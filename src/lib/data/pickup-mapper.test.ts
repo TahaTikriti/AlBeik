@@ -77,27 +77,27 @@ describe('dish view model in preview mode', () => {
 describe('site view model with online pickup', () => {
   const settings = {
     siteName: 'AlBeik',
-    onlinePickup: true,
+    onlineOrdering: 'live',
     prepMinutes: 25,
   } as unknown as SiteSetting
+  const real = { CLOVER_ENV: 'production', CLOVER_MERCHANT_ID: 'M1' } as unknown as NodeJS.ProcessEnv
+  const sandbox = { CLOVER_ENV: 'sandbox', CLOVER_MERCHANT_ID: 'M1' } as unknown as NodeJS.ProcessEnv
+  const ordering = (value: string, env = real) =>
+    toSite({ ...settings, onlineOrdering: value } as unknown as SiteSetting, 'https://x.test', env).pickup
 
-  it('is enabled only when switched on in the admin and configured on the server', () => {
-    expect(toSite(settings, 'https://x.test', true, false).pickup).toEqual({ enabled: true, prepMinutes: 25, alwaysOpen: false })
-    expect(toSite(settings, 'https://x.test', false, false).pickup.enabled).toBe(false)
-    expect(
-      toSite({ ...settings, onlinePickup: false }, 'https://x.test', true, false).pickup.enabled,
-    ).toBe(false)
+  it('sells the way the admin says: on, demo or off', () => {
+    expect(ordering('live')).toEqual({ enabled: true, mode: 'clover', prepMinutes: 25, alwaysOpen: false })
+    expect(ordering('demo')).toMatchObject({ enabled: true, mode: 'preview' })
+    expect(ordering('off')).toMatchObject({ enabled: false, mode: null })
   })
 
-  it('keeps the test copy open whatever the shared admin switch says', () => {
-    const off = { ...settings, onlinePickup: false }
-    expect(toSite(off, 'https://x.test', true, true).pickup).toEqual({ enabled: true, prepMinutes: 25, alwaysOpen: true })
-    expect(toSite(off, 'https://x.test', false, true).pickup.enabled).toBe(false)
+  it('keeps the test copy open whatever the shared admin says', () => {
+    expect(ordering('off', sandbox)).toEqual({ enabled: true, mode: 'clover', prepMinutes: 25, alwaysOpen: true })
   })
 
   it('defaults prep time to 20 minutes', () => {
     expect(
-      toSite({ ...settings, prepMinutes: null } as SiteSetting, 'https://x.test', true).pickup
+      toSite({ ...settings, prepMinutes: null } as SiteSetting, 'https://x.test', real).pickup
         .prepMinutes,
     ).toBe(20)
   })

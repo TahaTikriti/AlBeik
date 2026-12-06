@@ -9,6 +9,7 @@ import * as migration_20261117_191039_homepage_hero_video from './20261117_19103
 import * as migration_20261124_124050_clover_pickup_url from './20261124_124050_clover_pickup_url';
 import * as migration_20261127_160829_web_orders from './20261127_160829_web_orders';
 import * as migration_20261127_161302_online_pickup from './20261127_161302_online_pickup';
+import * as migration_20261206_145342_online_ordering from './20261206_145342_online_ordering';
 
 export const migrations = [
   {
@@ -64,6 +65,11 @@ export const migrations = [
   {
     up: migration_20261127_161302_online_pickup.up,
     down: migration_20261127_161302_online_pickup.down,
-    name: '20261127_161302_online_pickup'
+    name: '20261127_161302_online_pickup',
+  },
+  {
+    up: migration_20261206_145342_online_ordering.up,
+    down: migration_20261206_145342_online_ordering.down,
+    name: '20261206_145342_online_ordering'
   },
 ];

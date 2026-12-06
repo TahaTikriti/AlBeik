@@ -66,7 +66,7 @@ export async function Dashboard({ payload, user }: AdminViewServerProps) {
 
   const timeZone = settings.timezone || 'America/Chicago'
   const banner = bannerStatus(settings.banner, timeZone)
-  const online = Boolean(settings.onlinePickup)
+  const online = (settings.onlineOrdering ?? 'off') !== 'off'
   const today = online
     ? await payload.find({
         collection: 'web-orders',
@@ -86,7 +86,7 @@ export async function Dashboard({ payload, user }: AdminViewServerProps) {
   const name =
     (user && 'name' in user && typeof user.name === 'string' && user.name.trim()) ||
     (user?.email ? String(user.email).split('@')[0] : '')
-  const site = process.env.NEXT_PUBLIC_SERVER_URL || '/'
+  const site = '/'
 
   const dealNote = deals.docs.length
     ? deals.docs

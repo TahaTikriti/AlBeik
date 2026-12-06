@@ -131,8 +131,8 @@ export type SiteVM = {
   seo: { description: string | null; ogImage: ImageVM | null }
   /** Null when switched off, empty or already over. */
   banner: BannerVM | null
-  /** Online pickup on the website (admin switch and server config both on). */
-  pickup: { enabled: boolean; prepMinutes: number; alwaysOpen: boolean }
+  /** Online pickup on the website: the admin's Online ordering choice (the test copy is always on). */
+  pickup: { enabled: boolean; mode: 'preview' | 'clover' | null; prepMinutes: number; alwaysOpen: boolean }
 }
 
 /** The site-wide offer / occasion banner. */
