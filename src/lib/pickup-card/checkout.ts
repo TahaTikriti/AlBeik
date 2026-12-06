@@ -158,7 +158,7 @@ export function assertOrderingOpen(site: SiteVM, now: Date) {
   if (!site.pickup.enabled) throw new CardError('Online ordering is off right now.', 409, 'closed')
   const hours = site.locations[0]?.openingHours ?? []
   const slot = pickupWindow(hours, site.timezone, site.pickup.prepMinutes, now)
-  if (slot.open) return slot
+  if (slot.open || site.pickup.alwaysOpen) return slot
   if (!slot.opensAt) throw new CardError('Online ordering is closed right now.', 409, 'closed')
   const day = (date: Date) =>
     date.toLocaleDateString('en-US', { timeZone: site.timezone, dateStyle: 'short' })

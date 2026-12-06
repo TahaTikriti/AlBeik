@@ -132,7 +132,7 @@ export type SiteVM = {
   /** Null when switched off, empty or already over. */
   banner: BannerVM | null
   /** Online pickup on the website (admin switch and server config both on). */
-  pickup: { enabled: boolean; prepMinutes: number }
+  pickup: { enabled: boolean; prepMinutes: number; alwaysOpen: boolean }
 }
 
 /** The site-wide offer / occasion banner. */

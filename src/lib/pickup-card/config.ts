@@ -40,6 +40,15 @@ export function cloverUrls(env: CloverEnv) {
  * fixture menu, `clover` connects to Clover (CLOVER_ENV picks sandbox or
  * production). Every key is server-side only except the public iframe key.
  */
+/**
+ * The green test copy: real Clover checkout against the sandbox. It shares the
+ * live site's database, so it ignores the admin switch and opening hours there
+ * and takes test orders around the clock.
+ */
+export function isTestCopy(env: NodeJS.ProcessEnv = process.env) {
+  return env.PICKUP_MODE?.trim() === 'clover' && env.CLOVER_ENV?.trim() !== 'production'
+}
+
 export function getCardConfig(env: NodeJS.ProcessEnv = process.env): CardConfig {
   const mode = env.PICKUP_MODE?.trim()
   if (mode === 'preview') return { mode }

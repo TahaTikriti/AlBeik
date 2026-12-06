@@ -82,11 +82,17 @@ describe('site view model with online pickup', () => {
   } as unknown as SiteSetting
 
   it('is enabled only when switched on in the admin and configured on the server', () => {
-    expect(toSite(settings, 'https://x.test', true).pickup).toEqual({ enabled: true, prepMinutes: 25 })
-    expect(toSite(settings, 'https://x.test', false).pickup.enabled).toBe(false)
+    expect(toSite(settings, 'https://x.test', true, false).pickup).toEqual({ enabled: true, prepMinutes: 25, alwaysOpen: false })
+    expect(toSite(settings, 'https://x.test', false, false).pickup.enabled).toBe(false)
     expect(
-      toSite({ ...settings, onlinePickup: false }, 'https://x.test', true).pickup.enabled,
+      toSite({ ...settings, onlinePickup: false }, 'https://x.test', true, false).pickup.enabled,
     ).toBe(false)
+  })
+
+  it('keeps the test copy open whatever the shared admin switch says', () => {
+    const off = { ...settings, onlinePickup: false }
+    expect(toSite(off, 'https://x.test', true, true).pickup).toEqual({ enabled: true, prepMinutes: 25, alwaysOpen: true })
+    expect(toSite(off, 'https://x.test', false, true).pickup.enabled).toBe(false)
   })
 
   it('defaults prep time to 20 minutes', () => {

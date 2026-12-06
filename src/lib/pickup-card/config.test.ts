@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { cloverUrls, getCardConfig } from './config'
+import { cloverUrls, getCardConfig, isTestCopy } from './config'
 import { CardError } from './types'
 
 const full = {
@@ -63,5 +63,14 @@ describe('cloverUrls', () => {
       charges: 'https://scl.clover.com/v1/charges/',
       sdk: 'https://checkout.clover.com/sdk.js',
     })
+  })
+})
+
+describe('isTestCopy', () => {
+  it('is the Clover sandbox copy only, never real payments or the demo', () => {
+    expect(isTestCopy({ PICKUP_MODE: 'clover', CLOVER_ENV: 'sandbox' } as unknown as NodeJS.ProcessEnv)).toBe(true)
+    expect(isTestCopy({ PICKUP_MODE: 'clover', CLOVER_ENV: 'production' } as unknown as NodeJS.ProcessEnv)).toBe(false)
+    expect(isTestCopy({ PICKUP_MODE: 'preview', CLOVER_ENV: 'sandbox' } as unknown as NodeJS.ProcessEnv)).toBe(false)
+    expect(isTestCopy({} as NodeJS.ProcessEnv)).toBe(false)
   })
 })

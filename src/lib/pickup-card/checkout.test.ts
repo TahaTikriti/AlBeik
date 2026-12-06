@@ -58,10 +58,10 @@ describe('readPayment', () => {
 
 // Monday 23 Nov 2026, Chicago wall time (UTC−6) → UTC
 const chicago = (day: number, hh: number, mm: number) => new Date(Date.UTC(2026, 10, day, hh + 6, mm))
-const site = (enabled = true) =>
+const site = (enabled = true, alwaysOpen = false) =>
   ({
     timezone: 'America/Chicago',
-    pickup: { enabled, prepMinutes: 20 },
+    pickup: { enabled, prepMinutes: 20, alwaysOpen },
     locations: [
       { openingHours: [{ days: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'], opens: '11:00', closes: '21:00' }] },
     ],
@@ -82,6 +82,11 @@ describe('assertOrderingOpen', () => {
     const error = failure(() => assertOrderingOpen(site(), chicago(23, 20, 50)))
     expect(error.code).toBe('closed')
     expect(error.message).toBe('Online ordering opens Tuesday at 11:00 AM.')
+  })
+
+  it('takes orders around the clock on the test copy', () => {
+    expect(() => assertOrderingOpen(site(true, true), chicago(23, 3, 0))).not.toThrow()
+    expect(pickupPlan(site(true, true), chicago(23, 3, 0))).toEqual({ readyAt: chicago(23, 3, 20) })
   })
 
   it('refuses when online pickup is switched off', () => {

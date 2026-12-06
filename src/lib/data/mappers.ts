@@ -1,4 +1,5 @@
 import { completeHours, formatHours } from '@/lib/hours'
+import { isTestCopy } from '@/lib/pickup-card/config'
 import { resolveOrderLinks, type StoreOrderUrls } from '@/lib/order'
 import { parseEmphasis, plainText } from '@/lib/text'
 import type { Category, Homepage, Media, MenuItem, SiteSetting, Testimonial } from '@/payload-types'
@@ -251,12 +252,14 @@ export function toSocial(social: { platform: SocialPlatform; url: string }): Soc
 
 /**
  * `pickupConfigured`: the server has PICKUP_MODE set. Both it and the admin
- * switch must be on before the site sells online.
+ * switch must be on before the site sells online. `alwaysOpen`: the sandbox
+ * test copy, which ignores the shared admin switch and opening hours.
  */
 export function toSite(
   settings: SiteSetting,
   url: string,
   pickupConfigured = Boolean(process.env.PICKUP_MODE),
+  alwaysOpen = isTestCopy(),
 ): SiteVM {
   return {
     name: settings.siteName,
@@ -275,8 +278,9 @@ export function toSite(
     },
     banner: toBanner(settings.banner),
     pickup: {
-      enabled: Boolean(settings.onlinePickup) && pickupConfigured,
+      enabled: (Boolean(settings.onlinePickup) || alwaysOpen) && pickupConfigured,
       prepMinutes: settings.prepMinutes ?? 20,
+      alwaysOpen,
     },
   }
 }
