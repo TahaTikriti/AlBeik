@@ -42,7 +42,7 @@ export default function AddSheet({ item, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const added = useRef(false)
   const titleId = useId()
-  const { dispatch, contact } = useBag()
+  const { dispatch, contact, notify } = useBag()
   const { status, products } = useProducts()
   const product = products.get(item.slug) ?? null
   const [optionId, setOptionId] = useState<string | null>(null)
@@ -101,6 +101,7 @@ export default function AddSheet({ item, onClose }: Props) {
       },
     })
     added.current = true
+    notify(copy.bag.addedToast(product.name))
     dialog.current?.close()
   }
 

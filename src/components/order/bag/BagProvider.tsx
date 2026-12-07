@@ -33,6 +33,8 @@ type Bag = {
   openBag: () => void
   /** Opens a dish's Add sheet (options, sides, extras); `done(true)` when it went into the bag. */
   openAdd: (item: AddItem, done?: (added: boolean) => void) => void
+  /** A short confirmation over the page ("Hummus added to your bag"). */
+  notify: (text: string) => void
 }
 
 type Contact = { phone: string | null; phoneHref: string | null }
@@ -65,6 +67,13 @@ export function BagProvider({
   // One Add sheet for the whole site: a card, a row, a dish page or a bar opens it.
   const [adding, setAdding] = useState<{ item: AddItem; done?: (added: boolean) => void } | null>(null)
   const openAdd = useCallback<Bag['openAdd']>((item, done) => setAdding({ item, done }), [])
+  const [toast, setToast] = useState<{ id: number; text: string } | null>(null)
+  const notify = useCallback((text: string) => setToast({ id: Date.now(), text }), [])
+  useEffect(() => {
+    if (!toast) return
+    const timer = setTimeout(() => setToast(null), 2400)
+    return () => clearTimeout(timer)
+  }, [toast])
   const [state, dispatch] = useReducer(
     (s: { lines: BagLine[]; ready: boolean }, action: BagAction | { type: 'restored'; lines: BagLine[] }) =>
       action.type === 'restored'
@@ -133,6 +142,7 @@ export function BagProvider({
     prepMinutes,
     openBag,
     openAdd,
+    notify,
   }
   return (
     <BagContext value={value}>
@@ -142,6 +152,25 @@ export function BagProvider({
           <BagSheet onClose={() => setBagOpen(false)} />
         </Suspense>
       ) : null}
+      {/* Above the bag bar on phones, so the two read together: added, and here's your bag. */}
+      <div
+        role="status"
+        className="pointer-events-none fixed inset-x-0 bottom-[calc(5.5rem+var(--safe-bottom))] z-(--z-sheet) grid justify-items-center px-gutter md:bottom-8"
+      >
+        {toast ? (
+          <p
+            key={toast.id}
+            className="toast-in inline-flex max-w-full items-center gap-2.5 rounded-full bg-white py-2.5 ps-2.5 pe-5 font-semibold text-black shadow-raised"
+          >
+            <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-red">
+              <svg viewBox="0 0 24 24" className="size-4">
+                <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+            <span className="truncate">{toast.text}</span>
+          </p>
+        ) : null}
+      </div>
       {adding ? (
         <Suspense fallback={null}>
           <AddSheet

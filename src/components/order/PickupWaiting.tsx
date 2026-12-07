@@ -9,7 +9,7 @@ import { copy } from '@/theme/copy'
 
 import { useBag } from './bag/BagProvider'
 import { attempts, type CheckoutError, checkoutPath, postCheckout } from './bag/checkoutClient'
-import { PickupProgress } from './PickupProgress'
+import { OrderProgress } from './OrderProgress'
 
 type Status =
   | { kind: 'checking' }
@@ -86,11 +86,16 @@ export function PickupWaiting({ timeZone, place }: { timeZone: string; place: Pi
 
   const receipt = status.kind === 'receipt' ? status.receipt : null
 
-  // Paid: the bag has done its job.
+  // Paid: the bag has done its job. A short buzz where the phone has one.
   useEffect(() => {
     if (receipt?.status === 'paid' && !cleared.current) {
       cleared.current = true
       dispatch({ type: 'clear' })
+      try {
+        navigator.vibrate?.(60)
+      } catch {
+        // No vibration here.
+      }
     }
   }, [receipt?.status, dispatch])
 
@@ -115,16 +120,34 @@ export function PickupWaiting({ timeZone, place }: { timeZone: string; place: Pi
   } else title = copy.checkout.missingTitle
   if (pending && !polling) body = copy.checkout.pendingBody
 
+  const paid = receipt?.status === 'paid'
+
   return (
-    <section aria-live="polite" className="grid max-w-xl gap-5">
-      <h1 className="text-display-2">{title}</h1>
-      {pending && polling ? <PickupProgress label={copy.checkout.confirming} /> : null}
-      {receipt?.status === 'paid' && readyTime ? (
-        <p className="text-lg">{copy.checkout.readyAt(readyTime)}</p>
-      ) : null}
+    <section aria-live="polite" className="mx-auto grid max-w-xl gap-5">
+      {pending && polling ? (
+        // The same screen the checkout showed after Pay, on its last steps.
+        <div className="grid min-h-[50dvh] place-items-center">
+          <h1 className="sr-only">{title}</h1>
+          <OrderProgress steps={copy.checkout.paySteps} startAt={1} />
+        </div>
+      ) : paid ? (
+        // Unmissable: the tick, the order number, when it's ready.
+        <div className="grid justify-items-center gap-3 rounded-card border-2 border-red bg-charcoal px-5 py-8 text-center">
+          <span aria-hidden className="success-badge relative grid size-20 place-items-center rounded-full bg-red">
+            <svg viewBox="0 0 24 24" className="size-10">
+              <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" pathLength={1} />
+            </svg>
+          </span>
+          <h1 className="text-display-2">{title}</h1>
+          {readyTime ? <p className="font-display text-[1.6rem] leading-none uppercase text-red-text">{copy.checkout.readyAt(readyTime)}</p> : null}
+          <p className="text-ink-muted">{copy.checkout.paid}</p>
+        </div>
+      ) : (
+        <h1 className="text-display-2">{title}</h1>
+      )}
       {body ? <p className="text-ink-muted">{body}</p> : null}
 
-      {receipt?.status === 'paid' && place ? (
+      {paid && place ? (
         <div className="grid gap-3 rounded-card border border-white/15 p-5">
           <p className="label text-[0.7rem] text-ink-muted">{copy.checkout.pickupAt}</p>
           <address className="not-italic">

@@ -11,6 +11,7 @@ import { copy } from '@/theme/copy'
 import { useBag } from './bag/BagProvider'
 import { PickupCardFields, type TokenizePickupCard } from './PickupCardFields'
 import { attempts, type CheckoutError, DETAILS_KEY, donePath, postCheckout, quoteKey, takeQuote } from './bag/checkoutClient'
+import { OrderProgress } from './OrderProgress'
 import { PickupProgress } from './PickupProgress'
 
 const money = (cents: number) => formatPrice(cents / 100)
@@ -344,6 +345,12 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
       onSubmit={submit}
       className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(18rem,24rem)] md:items-start md:gap-8"
     >
+      {/* Paying: the whole screen says so, until the confirmation page takes over. */}
+      {busy ? (
+        <div className="fixed inset-0 z-(--z-sheet) grid place-items-center bg-black px-gutter">
+          <OrderProgress steps={copy.checkout.paySteps} />
+        </div>
+      ) : null}
       <div className="grid min-w-0 gap-5">
         {/* When and where, in two lines: the order and Pay start on the first screen. */}
         <p className="grid gap-0.5">

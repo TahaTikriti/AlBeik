@@ -63,6 +63,7 @@ export const copy = {
     add: 'Add',
     addFor: (item: string) => `Add ${item} to your bag`,
     added: 'Added',
+    addedToast: (item: string) => `${item} added to your bag`,
     addPrice: (price: string) => `Add to bag · ${price}`,
     loading: 'Loading choices',
     choose: (group: string) => `Choose ${group.toLowerCase()} to continue.`,
@@ -129,6 +130,10 @@ export const copy = {
     reload: 'Reload',
     pay: (total: string) => `Pay ${total}`,
     paying: 'Paying…',
+    // The wait after Pay, step by step, on the checkout and the confirmation page.
+    paySteps: ['Sending your payment securely…', 'Placing your order…', 'Almost there…'],
+    keepOpen: 'This takes a few seconds. Please keep this page open.',
+    paid: 'Payment received. See you soon.',
     declined: 'Your card was declined. Try another card, or call us.',
     closedTitle: 'Online ordering is closed',
     lineOptions: (parts: string[]) => parts.join(' · '),
