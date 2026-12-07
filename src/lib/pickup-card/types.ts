@@ -38,6 +38,8 @@ export type CardProduct = {
   name: string
   description: string | null
   image: ImageVM | null
+  /** The menu section's slug ("drinks"): what the bag suggests alongside. */
+  section?: string
   options: CardOption[]
 }
 

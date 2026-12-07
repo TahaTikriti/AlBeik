@@ -170,6 +170,19 @@ export const MenuItems: CollectionConfig = {
       admin: { description: 'Optional. Halal is said site-wide, no label needed.' },
     },
     {
+      name: 'pairsWith',
+      label: 'Goes well with',
+      type: 'relationship',
+      relationTo: 'menu-items',
+      hasMany: true,
+      maxRows: 4,
+      filterOptions: ({ id }) => (id ? { id: { not_equals: id } } : true),
+      admin: {
+        description:
+          'Optional. Up to 4 dishes shown under this one as "Goes well with". Leave it empty and the website picks them itself (a dip, a side, a drink, a dessert).',
+      },
+    },
+    {
       name: 'available',
       label: 'On the menu',
       type: 'checkbox',

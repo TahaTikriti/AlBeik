@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { ViewTransition } from 'react'
 
 import type { Placement } from '@/lib/analytics'
@@ -7,6 +6,7 @@ import { copy } from '@/theme/copy'
 import { Leaf } from '@/theme/motifs'
 
 import { DishOrderButton } from '../order/DishOrderButton'
+import { DishLink } from './DishLink'
 import { MenuPrice } from './MenuPrice'
 
 type Props = { item: MenuItemVM; placement: Placement }
@@ -30,12 +30,13 @@ export function MenuItemRow({ item, placement }: Props) {
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
           <ViewTransition name={`dish-name-${item.slug}`} share="dish-name" default="none">
             <h3 className="text-[1.2rem] leading-[1.1] normal-case sm:text-[1.65rem] sm:leading-[1.05]">
-              <Link
-                href={item.href}
+              <DishLink
+                item={{ slug: item.slug, name: item.name, href: item.href, image: item.image, description: item.description, orderable: item.pickup !== null }}
+                placement={placement}
                 className="after:absolute after:inset-0 group-hover:text-red-text"
               >
                 {item.name}
-              </Link>
+              </DishLink>
             </h3>
           </ViewTransition>
           {plant ? (

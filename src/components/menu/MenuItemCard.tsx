@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { type ReactNode, ViewTransition } from 'react'
 
 import type { Placement } from '@/lib/analytics'
@@ -9,6 +8,7 @@ import { Leaf, Mustache } from '@/theme/motifs'
 import { DishOrderButton } from '../order/DishOrderButton'
 import { Img } from '../ui/Img'
 import { dishPreloadAttrs } from './dishImage'
+import { DishLink } from './DishLink'
 import { MenuPrice } from './MenuPrice'
 
 type Props = {
@@ -90,12 +90,13 @@ export function MenuItemCard({
           {/* Never clamped: a menu must show the whole name. Phones get the delivery-app size. */}
           <Morph on={morph} name={`dish-name-${item.slug}`} share="dish-name">
             <Heading className="text-[1.2rem] leading-[1.1] normal-case sm:text-[1.65rem] sm:leading-[1.05]">
-              <Link
-                href={item.href}
+              <DishLink
+                item={{ slug: item.slug, name: item.name, href: item.href, image: item.image, description: item.description, orderable: item.pickup !== null }}
+                placement={placement}
                 className="after:absolute after:inset-0 after:rounded-card group-hover:text-red-text"
               >
                 {item.name}
-              </Link>
+              </DishLink>
             </Heading>
           </Morph>
           {item.description ? (

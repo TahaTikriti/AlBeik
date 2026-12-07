@@ -188,6 +188,10 @@ export interface MenuItem {
    */
   tags?: ('spicy' | 'vegetarian' | 'vegan' | 'popular' | 'new' | 'signature')[] | null;
   /**
+   * Optional. Up to 4 dishes shown under this one as "Goes well with". Leave it empty and the website picks them itself (a dip, a side, a drink, a dessert).
+   */
+  pairsWith?: (number | MenuItem)[] | null;
+  /**
    * Untick to hide this dish from the site (sold out, seasonal). Nothing is lost.
    */
   available?: boolean | null;
@@ -496,6 +500,7 @@ export interface MenuItemsSelect<T extends boolean = true> {
   dealPrice?: T;
   image?: T;
   tags?: T;
+  pairsWith?: T;
   available?: T;
   pickupOptions?:
     | T

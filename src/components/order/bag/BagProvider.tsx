@@ -14,6 +14,7 @@ import {
   useState,
 } from 'react'
 
+import type { AddItem } from './AddSheet'
 import { BAG_STORAGE_KEY, type BagAction, type BagLine, bagCount, bagReducer, bagSubtotal, restoreBag } from './bag'
 
 type Bag = {
@@ -30,6 +31,8 @@ type Bag = {
   prepMinutes: number
   /** Opens the bag over the current page. */
   openBag: () => void
+  /** Opens a dish's Add sheet (options, sides, extras); `done(true)` when it went into the bag. */
+  openAdd: (item: AddItem, done?: (added: boolean) => void) => void
 }
 
 type Contact = { phone: string | null; phoneHref: string | null }
@@ -38,6 +41,9 @@ const BagContext = createContext<Bag | null>(null)
 
 const importBagSheet = () => import('./BagSheet')
 const BagSheet = lazy(importBagSheet)
+// The Add sheet's code loads once the page is idle (or on the first touch), not with the menu.
+export const importAddSheet = () => import('./AddSheet')
+const AddSheet = lazy(importAddSheet)
 
 /** The pickup bag, kept in this browser so it survives a reload or a closed tab. */
 export function BagProvider({
@@ -45,14 +51,20 @@ export function BagProvider({
   contact,
   online,
   prepMinutes,
+  cardSdkUrl = null,
 }: {
   children: ReactNode
   contact: Contact
   online: boolean
   prepMinutes: number
+  /** The checkout's card form script (Clover), warmed up once the bag has something in it. */
+  cardSdkUrl?: string | null
 }) {
   const [bagOpen, setBagOpen] = useState(false)
   const openBag = useCallback(() => setBagOpen(true), [])
+  // One Add sheet for the whole site: a card, a row, a dish page or a bar opens it.
+  const [adding, setAdding] = useState<{ item: AddItem; done?: (added: boolean) => void } | null>(null)
+  const openAdd = useCallback<Bag['openAdd']>((item, done) => setAdding({ item, done }), [])
   const [state, dispatch] = useReducer(
     (s: { lines: BagLine[]; ready: boolean }, action: BagAction | { type: 'restored'; lines: BagLine[] }) =>
       action.type === 'restored'
@@ -94,6 +106,21 @@ export function BagProvider({
   useEffect(() => {
     if (hasLines) void importBagSheet()
   }, [hasLines])
+  // And the card form's script starts loading, so the checkout opens with its fields ready sooner.
+  useEffect(() => {
+    if (!hasLines || !cardSdkUrl || document.querySelector('link[data-card-sdk]')) return
+    for (const [rel, href] of [
+      ['preconnect', new URL(cardSdkUrl).origin],
+      ['preload', cardSdkUrl],
+    ] as const) {
+      const link = document.createElement('link')
+      link.rel = rel
+      link.href = href
+      if (rel === 'preload') link.as = 'script'
+      link.dataset.cardSdk = ''
+      document.head.append(link)
+    }
+  }, [hasLines, cardSdkUrl])
 
   const value: Bag = {
     lines: state.lines,
@@ -105,6 +132,7 @@ export function BagProvider({
     online,
     prepMinutes,
     openBag,
+    openAdd,
   }
   return (
     <BagContext value={value}>
@@ -112,6 +140,18 @@ export function BagProvider({
       {bagOpen ? (
         <Suspense fallback={null}>
           <BagSheet onClose={() => setBagOpen(false)} />
+        </Suspense>
+      ) : null}
+      {adding ? (
+        <Suspense fallback={null}>
+          <AddSheet
+            key={adding.item.slug}
+            item={adding.item}
+            onClose={(added) => {
+              setAdding(null)
+              adding.done?.(added)
+            }}
+          />
         </Suspense>
       ) : null}
     </BagContext>

@@ -15,7 +15,7 @@ export function MenuSection({
   // A category without a single photo reads as a menu board, not empty cards.
   const withPhotos = category.items.some((item) => item.image)
   return (
-    <section id={category.slug} data-anchor aria-labelledby={headingId} className="grid gap-8">
+    <section id={category.slug} data-anchor aria-labelledby={headingId} className="grid gap-5 md:gap-8">
       <div className="grid gap-3">
         {/* Wraps the count under a long name rather than pushing past the screen. */}
         <header className="draw-rule flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b-2 border-red pb-3">
@@ -25,7 +25,7 @@ export function MenuSection({
           <span className="label text-ink-muted">{copy.menu.count(category.items.length)}</span>
         </header>
         {category.description ? (
-          <p className="max-w-[60ch] text-ink-muted">{category.description}</p>
+          <p className="max-w-[60ch] text-small text-ink-muted md:text-base">{category.description}</p>
         ) : null}
       </div>
       {withPhotos ? (

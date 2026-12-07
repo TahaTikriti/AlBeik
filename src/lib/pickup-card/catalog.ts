@@ -180,7 +180,10 @@ async function resolveByName(
   })
 }
 
-/** Preview: site prices, a required side and an optional sauce, no network. */
+// Sold as they are: no side or sauce to choose.
+const PLAIN = new Set(['drinks', 'something-sweet', 'sides-worth-sharing', 'add-ons'])
+
+/** Preview: site prices, a required side and an optional sauce on the dishes that take them, no network. */
 function previewOption(item: MenuItemVM, label: string, id: string, index: number): CardOption {
   const dollars =
     /combo/i.test(label) && item.comboPrice !== null
@@ -194,7 +197,7 @@ function previewOption(item: MenuItemVM, label: string, id: string, index: numbe
     name: /combo/i.test(label) ? item.name + ' Combo' : item.name,
     priceCents: Math.round(dollars * 100),
     available: true,
-    groups: [
+    groups: PLAIN.has(item.category.slug) ? [] : [
       {
         id: 'demo-side',
         name: 'Side',
@@ -235,7 +238,7 @@ export async function loadCardProducts(
       return option ? [option] : []
     })
     return options.length
-      ? [{ slug: link.slug, name: item.name, description: item.description, image: item.image, options }]
+      ? [{ slug: link.slug, name: item.name, description: item.description, image: item.image, section: item.category.slug, options }]
       : []
   })
 }

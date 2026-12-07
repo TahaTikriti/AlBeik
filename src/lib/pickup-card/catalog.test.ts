@@ -20,6 +20,7 @@ const menu: MenuItemVM[] = [
     tags: [],
     category: { name: 'Sandwiches', slug: 'sandwiches' },
     orderLinks: [],
+    pairIds: [],
     pickup: null,
   },
 ]

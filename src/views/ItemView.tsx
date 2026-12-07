@@ -39,14 +39,43 @@ export function ItemView({ item, pairs }: ItemPageData) {
             </Link>
           </p>
 
-          {/* The menu card's photo and name morph into these (see MenuItemCard). */}
-          <ViewTransition name={`dish-name-${item.slug}`} share="dish-name" default="none">
-            <h1
-              className={`text-display-1 normal-case md:self-end md:text-[clamp(3rem,1.5rem+3.4vw,5.5rem)] ${two}`}
-            >
-              {item.name}
-            </h1>
-          </ViewTransition>
+          {/* Name, then the price straight under it: on a phone both are on the first screen. */}
+          <div className={`grid gap-3 md:self-end ${two}`}>
+            {/* The menu card's photo and name morph into these (see MenuItemCard). */}
+            <ViewTransition name={`dish-name-${item.slug}`} share="dish-name" default="none">
+              <h1 className="text-display-1 normal-case md:text-[clamp(3rem,1.5rem+3.4vw,5.5rem)]">
+                {item.name}
+              </h1>
+            </ViewTransition>
+            {item.price !== null && (item.comboPrice !== null || item.sizes.length) ? (
+              <dl className="flex flex-wrap gap-x-8 gap-y-2">
+                <div className="grid">
+                  <dt className="label text-ink-muted">
+                    {item.comboPrice !== null ? copy.menu.sandwich : copy.menu.regular}
+                  </dt>
+                  <dd className="font-display text-display-2">
+                    <Price price={item.price} dealPrice={item.dealPrice} />
+                  </dd>
+                </div>
+                {item.comboPrice !== null ? (
+                  <div className="grid">
+                    <dt className="label text-ink-muted">{copy.menu.combo}</dt>
+                    <dd className="font-display text-display-2">{formatPrice(item.comboPrice)}</dd>
+                  </div>
+                ) : null}
+                {item.sizes.map((size, i) => (
+                  <div key={i} className="grid">
+                    <dt className="label text-ink-muted">{size.label}</dt>
+                    <dd className="font-display text-display-2">{formatPrice(size.price)}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : item.price !== null ? (
+              <p className="font-display text-display-2">
+                <Price price={item.price} dealPrice={item.dealPrice} />
+              </p>
+            ) : null}
+          </div>
 
           {item.image ? (
             <div className="relative w-full md:col-start-1 md:row-span-2 md:row-start-2 md:self-center">
@@ -55,7 +84,7 @@ export function ItemView({ item, pairs }: ItemPageData) {
                   image={item.image}
                   sizes={DISH_PAGE_IMAGE_SIZES}
                   preload
-                  className="aspect-square w-full rounded-card object-cover shadow-raised"
+                  className="aspect-[4/3] w-full rounded-card object-cover shadow-raised md:aspect-square"
                 />
               </ViewTransition>
               <Steam />
@@ -83,40 +112,8 @@ export function ItemView({ item, pairs }: ItemPageData) {
                 })}
               </ul>
             ) : null}
-            {item.price !== null && (item.comboPrice !== null || item.sizes.length) ? (
-              <div className="grid gap-2">
-                <dl className="flex flex-wrap gap-x-8 gap-y-2">
-                  <div className="grid">
-                    <dt className="label text-ink-muted">
-                      {item.comboPrice !== null ? copy.menu.sandwich : copy.menu.regular}
-                    </dt>
-                    <dd className="font-display text-display-2">
-                      <Price price={item.price} dealPrice={item.dealPrice} />
-                    </dd>
-                  </div>
-                  {item.comboPrice !== null ? (
-                    <div className="grid">
-                      <dt className="label text-ink-muted">{copy.menu.combo}</dt>
-                      <dd className="font-display text-display-2">
-                        {formatPrice(item.comboPrice)}
-                      </dd>
-                    </div>
-                  ) : null}
-                  {item.sizes.map((size, i) => (
-                    <div key={i} className="grid">
-                      <dt className="label text-ink-muted">{size.label}</dt>
-                      <dd className="font-display text-display-2">{formatPrice(size.price)}</dd>
-                    </div>
-                  ))}
-                </dl>
-                {item.comboPrice !== null ? (
-                  <p className="text-small text-ink-muted">{copy.menu.comboNote}</p>
-                ) : null}
-              </div>
-            ) : item.price !== null ? (
-              <p className="font-display text-display-2">
-                <Price price={item.price} dealPrice={item.dealPrice} />
-              </p>
+            {item.comboPrice !== null ? (
+              <p className="text-small text-ink-muted">{copy.menu.comboNote}</p>
             ) : null}
             <DishOrderButton
               item={item}

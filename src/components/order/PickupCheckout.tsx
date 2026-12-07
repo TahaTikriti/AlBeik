@@ -38,6 +38,9 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
   const [details, setDetails] = useState<Details>(NO_DETAILS)
   // Details remembered from the last order show as one line, with "Change".
   const [editDetails, setEditDetails] = useState(true)
+  // Phones: a long order folds to its count and total; the receipt email is asked for only on request.
+  const [showItems, setShowItems] = useState<boolean | null>(null)
+  const [showEmail, setShowEmail] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [dropped, setDropped] = useState(0)
@@ -81,10 +84,10 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
   useEffect(() => {
     if (!ready || key === '[]') return
     const controller = new AbortController()
-    // Priced already while the bag drawer was open: no wait.
-    const early = takeQuote<Quote>(key)
+    // Priced already while the bag drawer was open: no wait. After a retry or a change found by Pay, always anew.
+    const early = requote ? null : takeQuote<Quote>(key)
     const timer = setTimeout(() => {
-      ;(early ?? postCheckout<Quote>('/quote', { lines: JSON.parse(key) }, controller.signal))
+      ;(early ?? postCheckout<Quote>('/quote', { lines: JSON.parse(key), ...(requote ? { fresh: true } : {}) }, controller.signal))
         .then((value) => {
           if (controller.signal.aborted) return
           setQuote({ key, value })
@@ -221,20 +224,35 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
     'h-tap w-full rounded-control border border-white/30 bg-black px-3 text-base font-normal text-white focus-visible:border-red-text'
   const asapLabel = plan ? copy.checkout.asapAt(clock(plan.readyAt)) : copy.checkout.asapIn(prepMinutes)
 
+  const itemsOpen = showItems ?? lines.length <= 2
+  const emailOpen = showEmail || Boolean(details.email)
+
   const summary = (
     <Card
       title={copy.checkout.bag}
       action={
-        <button
-          type="button"
-          onClick={openBag}
-          className="label min-h-tap px-1 text-[0.7rem] text-red-text underline-offset-4 hover:underline"
-        >
-          {copy.checkout.edit}
-        </button>
+        <span className="flex items-center gap-3">
+          {lines.length > 2 ? (
+            <button
+              type="button"
+              aria-expanded={itemsOpen}
+              onClick={() => setShowItems(!itemsOpen)}
+              className="label min-h-tap px-1 text-[0.7rem] text-ink-muted underline-offset-4 hover:underline md:hidden"
+            >
+              {itemsOpen ? copy.checkout.hideItems : copy.checkout.showItems(count)}
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={openBag}
+            className="label min-h-tap px-1 text-[0.7rem] text-red-text underline-offset-4 hover:underline"
+          >
+            {copy.checkout.edit}
+          </button>
+        </span>
       }
     >
-      <ul className="grid gap-2.5">
+      <ul className={`gap-2.5 ${itemsOpen ? 'grid' : 'hidden md:grid'}`}>
         {lines.map((line, index) => {
           const quoted = fresh?.lines[index]
           const parts = [line.label !== 'Regular' ? line.label : '', ...line.modifierNames].filter(Boolean)
@@ -250,7 +268,10 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
           )
         })}
       </ul>
-      <dl className="grid gap-1.5 border-t border-white/15 pt-4 text-small tabular-nums" aria-live="polite">
+      <dl
+        className={`grid gap-1.5 text-small tabular-nums md:border-t md:border-white/15 md:pt-4 ${itemsOpen ? 'border-t border-white/15 pt-4' : ''}`}
+        aria-live="polite"
+      >
         <div className="flex justify-between">
           <dt>{copy.bag.subtotalLine(count)}</dt>
           <dd>{money(fresh?.subtotalCents ?? subtotalCents)}</dd>
@@ -324,10 +345,11 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
       className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(18rem,24rem)] md:items-start md:gap-8"
     >
       <div className="grid min-w-0 gap-5">
-        <Card title={copy.checkout.when}>
-          <p className="text-small text-ink-muted">
-            {place.name}
-            {place.address ? ` · ${place.address}` : ''}
+        {/* When and where, in two lines: the order and Pay start on the first screen. */}
+        <p className="grid gap-0.5">
+          <span className="text-lg font-semibold">{asapLabel}</span>
+          <span className="text-small text-ink-muted">
+            {copy.checkout.pickupFrom} {place.address ?? place.name}
             {place.mapUrl ? (
               <>
                 {' · '}
@@ -336,33 +358,27 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
                 </a>
               </>
             ) : null}
-          </p>
-          <p className="text-lg font-semibold">{asapLabel}</p>
-        </Card>
-
-        <div className="md:hidden">{summary}</div>
-
-        <Card
-          title={copy.checkout.details}
-          action={
-            !editDetails ? (
+          </span>
+          {!editDetails ? (
+            <span className="text-small text-ink-muted">
+              {copy.checkout.pickupFor} <span className="font-semibold text-white">{details.name}</span> · {details.phone}
+              {' · '}
               <button
                 type="button"
                 onClick={() => setEditDetails(true)}
-                className="label min-h-tap px-1 text-[0.7rem] text-red-text underline-offset-4 hover:underline"
+                className="min-h-tap font-semibold text-red-text underline-offset-4 hover:underline"
               >
                 {copy.checkout.change}
               </button>
-            ) : null
-          }
-        >
-          {!editDetails ? (
-            <p>
-              <span className="font-semibold">{details.name}</span>
-              <span className="text-ink-muted"> · {details.phone}</span>
-              {details.email ? <span className="block text-small text-ink-muted">{details.email}</span> : null}
-            </p>
+            </span>
           ) : null}
+        </p>
+
+        <div className="md:hidden">{summary}</div>
+
+        {/* Remembered details ride in the lines above; the fields stay in the form, folded away. */}
+        <div className={editDetails ? '' : 'hidden'}>
+        <Card title={copy.checkout.details}>
           <fieldset className={editDetails ? 'grid gap-4' : 'hidden'} disabled={busy}>
             <legend className="sr-only">{copy.checkout.details}</legend>
             <label className="grid gap-1 text-small font-semibold">
@@ -397,7 +413,16 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
                 {copy.checkout.phoneHelp}
               </span>
             </label>
-            <label className="grid gap-1 text-small font-semibold">
+            {!emailOpen ? (
+              <button
+                type="button"
+                onClick={() => setShowEmail(true)}
+                className="min-h-tap justify-self-start text-small font-semibold text-ink-muted underline underline-offset-4 hover:text-white"
+              >
+                + {copy.checkout.addEmail}
+              </button>
+            ) : null}
+            <label className={emailOpen ? 'grid gap-1 text-small font-semibold' : 'hidden'}>
               {copy.checkout.email}
               <input
                 name="email"
@@ -411,6 +436,7 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
             </label>
           </fieldset>
         </Card>
+        </div>
 
         <div className="rounded-card bg-charcoal p-5">
           <PickupCardFields

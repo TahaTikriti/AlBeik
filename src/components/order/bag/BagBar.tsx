@@ -30,7 +30,8 @@ export function useStartPickup(): { href: string; onClick?: (event: MouseEvent<H
 /**
  * Phones: once the bag has something in it, "View bag (2) · $24.30" takes
  * the place of the Delivery / Pickup bar. On the bag page itself the bar
- * steps aside.
+ * steps aside, and on a dish page the dish's own bar carries the bag
+ * (BagChip, brand.css).
  */
 export function BagBarSwitch({ children }: { children: ReactNode }) {
   const { count, subtotalCents, online, openBag } = useBag()
@@ -63,6 +64,27 @@ export function BagLink() {
   return (
     <button type="button" onClick={openBag} aria-haspopup="dialog" className="btn btn-ink min-h-11 px-4 text-[1rem]">
       {copy.bag.viewShort(count)}
+    </button>
+  )
+}
+
+/**
+ * In a dish page's bar: the bag with its count once it has something in it,
+ * so adding the dish and going to the bag are both one tap. `children` (the
+ * mustache) until then.
+ */
+export function BagChip({ children }: { children: ReactNode }) {
+  const bag = useOptionalBag()
+  if (!bag?.count) return children
+  return (
+    <button
+      type="button"
+      onClick={bag.openBag}
+      aria-haspopup="dialog"
+      aria-label={copy.bag.view(bag.count, formatPrice(bag.subtotalCents / 100))}
+      className="btn btn-white min-h-12 shrink-0 px-3 text-[1rem]"
+    >
+      {copy.bag.viewShort(bag.count)}
     </button>
   )
 }

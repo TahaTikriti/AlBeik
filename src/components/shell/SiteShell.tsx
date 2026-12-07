@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 import type { SiteVM } from '@/lib/data/types'
+import { cardSdkUrl } from '@/lib/pickup-card/config'
 import { copy } from '@/theme/copy'
 
 import { Footer } from './Footer'
@@ -20,6 +21,7 @@ export function SiteShell({ site, children }: { site: SiteVM; children: ReactNod
       contact={{ phone: location?.phone ?? null, phoneHref: location?.phoneHref ?? null }}
       online={site.pickup.enabled}
       prepMinutes={site.pickup.prepMinutes}
+      cardSdkUrl={site.pickup.enabled ? cardSdkUrl(site.pickup.mode) : null}
     >
       <a href="#main" className="skip-link">
         {copy.skipToContent}

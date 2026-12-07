@@ -15,8 +15,8 @@ export function PickupCheckoutView({ site, client }: { site: SiteVM; client: Car
     mapUrl: location?.mapUrl ?? null,
   }
   return (
-    <div className={`${ui.container} grid max-w-5xl gap-6 pt-6 pb-[calc(9rem+var(--safe-bottom))] md:pt-10 md:pb-section`}>
-      <header className="grid gap-3">
+    <div className={`${ui.container} grid max-w-5xl gap-4 pt-3 pb-[calc(9rem+var(--safe-bottom))] md:gap-6 md:pt-10 md:pb-section`}>
+      <header className="grid gap-1 md:gap-3">
         <Link
           href="/menu"
           className="label inline-flex min-h-tap items-center gap-2 justify-self-start text-[0.7rem] text-ink-muted hover:text-white"

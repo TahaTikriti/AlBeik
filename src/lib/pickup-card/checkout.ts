@@ -19,11 +19,32 @@ export async function currentProducts(config: CardConfig) {
   )
 }
 
-export async function currentQuote(config: CardConfig, lines: unknown) {
+// One server instance's copy of the dishes, at most a minute old.
+let recent: { key: string; at: number; products: ReturnType<typeof currentProducts> } | null = null
+
+function recentProducts(config: CardConfig) {
+  const key = config.mode === 'clover' ? config.merchantId : 'preview'
+  if (recent && recent.key === key && Date.now() - recent.at < 60_000) return recent.products
+  const products = currentProducts(config)
+  recent = { key, at: Date.now(), products }
+  products.catch(() => {
+    if (recent?.products === products) recent = null
+  })
+  return products
+}
+
+/**
+ * The bag priced by Clover. Paying always reads the dishes from Clover first.
+ * `recent` is for the total shown while the customer is still looking: it may
+ * reuse a copy of the dishes up to a minute old, so it costs one Clover call
+ * instead of two. Clover still works out that total itself and refuses one
+ * that differs from its own prices, and Pay checks everything again, live.
+ */
+export async function currentQuote(config: CardConfig, lines: unknown, { recent = false } = {}) {
   if (!Array.isArray(lines) || !lines.length || lines.length > 50) {
     throw new CardError('Choose an item before reviewing your order.', 400)
   }
-  return quoteCardBasket(config, await currentProducts(config), lines)
+  return quoteCardBasket(config, await (recent ? recentProducts(config) : currentProducts(config)), lines)
 }
 
 export async function checkoutResponse(action: (config: CardConfig) => Promise<unknown>) {

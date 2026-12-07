@@ -1,17 +1,14 @@
 'use client'
 
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { track, type Placement } from '@/lib/analytics'
 import { copy } from '@/theme/copy'
 
 import { emberBurst } from '../emberBurst'
 import type { AddItem } from './AddSheet'
+import { importAddSheet, useBag } from './BagProvider'
 import { loadProducts, prefetchProducts } from './products'
-
-// The sheet's code loads once the page is idle (or on the first touch), not with the menu.
-const importSheet = () => import('./AddSheet')
-const AddSheet = lazy(importSheet)
 
 type Props = {
   item: AddItem
@@ -20,48 +17,39 @@ type Props = {
   label?: string
 }
 
+/** Prices, choices and the sheet's code, the moment a finger lands on something that opens it. */
+export const warmAddSheet = () => {
+  void loadProducts()
+  void importAddSheet()
+}
+
 /** Adds a dish to the pickup bag: opens the sheet with its options, sides and extras. */
 export function AddButton({ item, placement, className, label = copy.bag.add }: Props) {
-  const [open, setOpen] = useState(false)
+  const { openAdd } = useBag()
   const [added, setAdded] = useState(false)
   // Prices and choices load in the background, so the sheet opens complete.
   useEffect(() => {
-    prefetchProducts(importSheet)
+    prefetchProducts(importAddSheet)
   }, [])
-  const warm = () => {
-    void loadProducts()
-    void importSheet()
-  }
   return (
-    <>
-      <button
-        type="button"
-        className={className}
-        aria-haspopup="dialog"
-        aria-label={copy.bag.addFor(item.name)}
-        onPointerDown={warm}
-        onFocus={warm}
-        onClick={(event) => {
-          emberBurst(event.currentTarget, event.clientX, event.clientY)
-          track('order_sheet_open', { item: item.slug, placement, mode: 'pickup' })
-          setOpen(true)
-        }}
-      >
-        {added ? copy.bag.added + ' ✓' : label}
-      </button>
-      {open ? (
-        <Suspense fallback={null}>
-          <AddSheet
-            item={item}
-            onClose={(didAdd) => {
-              setOpen(false)
-              if (!didAdd) return
-              setAdded(true)
-              setTimeout(() => setAdded(false), 1600)
-            }}
-          />
-        </Suspense>
-      ) : null}
-    </>
+    <button
+      type="button"
+      className={className}
+      aria-haspopup="dialog"
+      aria-label={copy.bag.addFor(item.name)}
+      onPointerDown={warmAddSheet}
+      onFocus={warmAddSheet}
+      onClick={(event) => {
+        emberBurst(event.currentTarget, event.clientX, event.clientY)
+        track('order_sheet_open', { item: item.slug, placement, mode: 'pickup' })
+        openAdd(item, (didAdd) => {
+          if (!didAdd) return
+          setAdded(true)
+          setTimeout(() => setAdded(false), 1600)
+        })
+      }}
+    >
+      {added ? copy.bag.added + ' ✓' : label}
+    </button>
   )
 }

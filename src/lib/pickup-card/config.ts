@@ -83,6 +83,12 @@ export function getCardConfig(mode: PickupMode | null, env: NodeJS.ProcessEnv = 
   }
 }
 
+/** The card form's script, so a page can start loading it before the checkout; null unless Clover takes the payment. */
+export function cardSdkUrl(mode: PickupMode | null, env: NodeJS.ProcessEnv = process.env): string | null {
+  if (mode !== 'clover') return null
+  return cloverUrls(env.CLOVER_ENV?.trim() === 'production' ? 'production' : 'sandbox').sdk
+}
+
 export function cardClientConfig(config: CardConfig): CardClient {
   if (config.mode === 'preview') return config
   return {

@@ -68,6 +68,8 @@ export type MenuItemVM = {
   category: CategoryRef
   /** Already resolved through the fallback chain; empty means "hide ordering". */
   orderLinks: OrderLink[]
+  /** "Goes well with", chosen in the admin (dish IDs, in order); empty lets the site pick. */
+  pairIds: number[]
   /** Clover options for online pickup; null unless online pickup is on and the dish is linked. */
   pickup: { options: { label: string; cloverItemId: string }[] } | null
 }

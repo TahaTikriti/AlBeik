@@ -11,6 +11,8 @@ import { Mustache } from '@/theme/motifs'
 
 import { useBag } from './BagProvider'
 import { checkoutPath, prefetchQuote } from './checkoutClient'
+import { suggestExtras } from './extras'
+import { loadProducts, useProducts } from './products'
 import { Stepper } from './Stepper'
 
 const money = (cents: number) => formatPrice(cents / 100)
@@ -26,13 +28,20 @@ export default function BagSheet({ onClose }: { onClose: () => void }) {
   const pathname = usePathname()
   const { lines, count, subtotalCents, dispatch, prepMinutes } = useBag()
 
+  const { products } = useProducts()
+  const extras = suggestExtras(lines, products)
+
   useEffect(() => {
     dialog.current?.showModal()
+    void loadProducts()
   }, [])
-  // Price the bag while it's on screen, so the checkout opens with its total.
+  // Price the bag while it's on screen, so the checkout opens with its total:
+  // at once when it opens, then a beat after each change (a run of +/- taps is one request).
+  const priced = useRef(false)
   useEffect(() => {
     if (!lines.length) return
-    const timer = setTimeout(() => prefetchQuote(lines), 600)
+    const timer = setTimeout(() => prefetchQuote(lines), priced.current ? 600 : 0)
+    priced.current = true
     return () => clearTimeout(timer)
   }, [lines])
 
@@ -70,7 +79,8 @@ export default function BagSheet({ onClose }: { onClose: () => void }) {
 
       {lines.length ? (
         <>
-          <ul className="min-h-0 flex-1 divide-y divide-white/10 overflow-y-auto overscroll-contain px-gutter">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <ul className="divide-y divide-white/10 px-gutter">
             {lines.map((line, index) => {
               const parts = [line.label !== 'Regular' ? line.label : '', ...line.modifierNames].filter(Boolean)
               return (
@@ -96,6 +106,47 @@ export default function BagSheet({ onClose }: { onClose: () => void }) {
               )
             })}
           </ul>
+          {extras.length ? (
+            // A drink, a side, a dessert the bag lacks: one tap each, no sheet.
+            <section aria-labelledby={titleId + '-extras'} className="grid gap-2.5 border-t border-white/10 py-4">
+              <h3 id={titleId + '-extras'} className="label px-gutter text-[0.7rem] text-ink-muted">
+                {copy.bag.extras}
+              </h3>
+              <ul className="flex gap-2 overflow-x-auto px-gutter [scrollbar-width:none]">
+                {extras.map(({ product, option }) => (
+                  <li key={product.slug} className="shrink-0">
+                    <button
+                      type="button"
+                      aria-label={copy.bag.extraFor(product.name, money(option.priceCents))}
+                      className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/20 py-1.5 ps-3 pe-4 text-small font-semibold transition-colors hover:border-white active:bg-white/10"
+                      onClick={() =>
+                        dispatch({
+                          type: 'add',
+                          line: {
+                            optionId: option.id,
+                            modifierIds: [],
+                            modifierNames: [],
+                            quantity: 1,
+                            slug: product.slug,
+                            name: product.name,
+                            label: option.label,
+                            unitCents: option.priceCents,
+                          },
+                        })
+                      }
+                    >
+                      <span aria-hidden className="grid size-6 place-items-center rounded-full bg-red text-base leading-none">
+                        +
+                      </span>
+                      {product.name}
+                      <span className="font-normal text-ink-muted tabular-nums">{money(option.priceCents)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          </div>
           <footer className="grid gap-3 border-t border-white/10 px-gutter pt-4 pb-[calc(1rem+var(--safe-bottom))]">
             <div className="flex items-baseline justify-between">
               <span className="text-small text-ink-muted">{copy.bag.subtotalLine(count)}</span>

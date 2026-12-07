@@ -224,7 +224,7 @@ export default function AddSheet({ item, onClose }: Props) {
             <Stepper value={quantity} max={maxQuantity} onChange={setQuantity} />
             <button
               type="button"
-              className="btn btn-red min-h-12 flex-1 px-4 disabled:opacity-50"
+              className="btn btn-red min-h-12 min-w-0 flex-1 px-3 text-[1.1rem] whitespace-nowrap disabled:opacity-50"
               disabled={!option.available}
               onClick={add}
             >

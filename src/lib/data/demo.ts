@@ -47,27 +47,19 @@ const storeLinks = resolveOrderLinks(null, {
 
 const categorySlugs = new Map(content.categories.map((c) => [c.name, content.categorySlug(c)]))
 
-/** Demo mode sells online only in the preview (PICKUP_MODE=preview): three dishes, made-up Clover IDs. */
-const demoPickup = Boolean(process.env.PICKUP_MODE)
-const PREVIEW_PICKUP: Record<string, MenuItemVM['pickup']> = {
-  'chicken-tawouk-sandwich': {
-    options: [
-      { label: 'Sandwich', cloverItemId: 'DEMOTAWOUK001' },
-      { label: 'Combo', cloverItemId: 'DEMOTAWOUK002' },
-    ],
-  },
-  'albeik-smashed-burger': {
-    options: [
-      { label: 'Burger', cloverItemId: 'DEMOBURGER001' },
-      { label: 'Combo', cloverItemId: 'DEMOBURGER002' },
-    ],
-  },
-  'falafel-sandwich': {
-    options: [
-      { label: 'Sandwich', cloverItemId: 'DEMOFALAFEL01' },
-      { label: 'Combo', cloverItemId: 'DEMOFALAFEL02' },
-    ],
-  },
+/**
+ * Demo mode (no database) sells online with simulated payments on a
+ * developer's machine (`pnpm dev`), or anywhere PICKUP_MODE is set. Every
+ * priced dish can go in the bag, with made-up Clover IDs.
+ */
+const demoPickup = Boolean(process.env.PICKUP_MODE) || process.env.NODE_ENV === 'development'
+
+function previewPickup(index: number, item: (typeof content.menuItems)[number]): MenuItemVM['pickup'] {
+  if (!demoPickup || item.price == null) return null
+  const id = (n: number) => 'DEMO' + String(index).padStart(7, '0') + String(n).padStart(2, '0')
+  const labels =
+    item.comboPrice != null ? ['Sandwich', 'Combo'] : ['Regular', ...(item.sizes ?? []).map((size) => size.label)]
+  return { options: labels.map((label, n) => ({ label, cloverItemId: id(n) })) }
 }
 
 const items: MenuItemVM[] = content.menuItems.map((item, i) => {
@@ -89,7 +81,8 @@ const items: MenuItemVM[] = content.menuItems.map((item, i) => {
       name: item.category,
     },
     orderLinks: storeLinks,
-    pickup: (demoPickup && PREVIEW_PICKUP[slug]) || null,
+    pairIds: [],
+    pickup: previewPickup(i, item),
   }
 })
 
@@ -106,7 +99,8 @@ export function demoSite(url: string): SiteVM {
     socials: content.socials.map(toSocial),
     seo: { description: content.siteSettings.defaultDescription, ogImage: null },
     banner: toBanner(content.banner),
-    pickup: { enabled: demoPickup, mode: demoPickup ? 'preview' : null, prepMinutes: 20, alwaysOpen: false },
+    // On a developer's machine the demo checkout takes orders at any hour.
+    pickup: { enabled: demoPickup, mode: demoPickup ? 'preview' : null, prepMinutes: 20, alwaysOpen: process.env.NODE_ENV === 'development' },
   }
 }
 

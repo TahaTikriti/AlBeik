@@ -1,21 +1,27 @@
 import { trackOnClick } from '@/lib/analytics'
 import type { MenuItemVM, OrderLink } from '@/lib/data/types'
+import { formatPrice } from '@/lib/text'
 import { copy } from '@/theme/copy'
 import { Mustache } from '@/theme/motifs'
 
+import { Price } from '../menu/MenuPrice'
+import { BagChip } from '../order/bag/BagBar'
 import { DishOrderButton } from '../order/DishOrderButton'
 import { OrderButton } from '../order/OrderButton'
 
 type Props = {
   links: OrderLink[]
   /** On an item page: the dish. Its bar replaces the site-wide one (see brand.css). */
-  item?: (Pick<MenuItemVM, 'slug' | 'name'> & Partial<Pick<MenuItemVM, 'pickup'>>) | null
+  item?:
+    | (Pick<MenuItemVM, 'slug' | 'name'> &
+        Partial<Pick<MenuItemVM, 'pickup' | 'price' | 'dealPrice' | 'comboPrice'>>)
+    | null
 }
 
 /**
  * Thumb-reachable order CTAs on phones (desktop has them in the header):
- * delivery and pickup site-wide, the dish's own button on a dish page.
- * Clears the home indicator.
+ * delivery and pickup site-wide; on a dish page the dish, its price and its
+ * button, plus the bag once it has something in it. Clears the home indicator.
  */
 export function StickyOrderBar({ links, item = null }: Props) {
   return (
@@ -27,14 +33,26 @@ export function StickyOrderBar({ links, item = null }: Props) {
       className="fixed inset-x-0 bottom-0 z-(--z-sticky) px-3 pb-[calc(0.6rem+var(--safe-bottom))] md:hidden"
     >
       <div className="flex items-center gap-3 rounded-card border border-white/10 bg-black/92 p-2 ps-4 shadow-raised">
-        <Mustache className={`h-3 w-auto shrink-0 text-red ${item ? '' : 'max-[359px]:hidden'}`} />
         {item ? (
           <>
+            {/* The bag, once it has something in it; the mustache until then. */}
+            <BagChip>
+              <Mustache className="h-3 w-auto shrink-0 text-red" />
+            </BagChip>
             <span className="grid min-w-0 flex-1">
-              <span className="label text-[0.62rem] tracking-[0.1em] text-ink-muted">
-                {copy.order.stickyKicker}
-              </span>
               <span className="truncate font-display text-lg leading-tight">{item.name}</span>
+              {item.price != null ? (
+                <span className="truncate font-display text-[0.95rem] leading-tight tracking-[0.02em] text-ink-muted">
+                  <span className="text-white">
+                    <Price price={item.price} dealPrice={item.dealPrice} />
+                  </span>
+                  {item.comboPrice != null ? ` · ${copy.menu.comboPrice(formatPrice(item.comboPrice))}` : ''}
+                </span>
+              ) : (
+                <span className="label text-[0.62rem] tracking-[0.1em] text-ink-muted">
+                  {copy.order.stickyKicker}
+                </span>
+              )}
             </span>
             <DishOrderButton
               item={{ ...item, orderLinks: links, pickup: item.pickup ?? null }}
@@ -44,6 +62,8 @@ export function StickyOrderBar({ links, item = null }: Props) {
             />
           </>
         ) : (
+          <>
+          <Mustache className="h-3 w-auto shrink-0 text-red max-[359px]:hidden" />
           <div className="grid flex-1 auto-cols-fr grid-flow-col gap-2">
             <OrderButton
               links={links}
@@ -62,6 +82,7 @@ export function StickyOrderBar({ links, item = null }: Props) {
               className="btn btn-white min-h-12 px-3"
             />
           </div>
+          </>
         )}
       </div>
     </div>
