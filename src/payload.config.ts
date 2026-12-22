@@ -89,12 +89,19 @@ export default buildConfig({
     push: false,
   }),
   plugins: [
-    // Photos and the hero video are served from R2 at /api/media/file/<name>,
-    // with range requests, so the video plays on iPhones.
+    // Photos and the hero video live in R2. Their links are absolute
+    // (MEDIA_URL in wrangler.jsonc): Next.js on Cloudflare can only resize a
+    // photo it fetches by URL. Payload still serves /api/media/file/<name>
+    // from the bucket, with range requests so the video plays on iPhones.
     r2Storage({
       enabled: Boolean(bindings.MEDIA),
       bucket: bindings.MEDIA as NonNullable<Bindings['MEDIA']>,
-      collections: { media: true },
+      collections: {
+        media: {
+          generateFileURL: ({ filename, prefix }) =>
+            `${process.env.MEDIA_URL ?? '/api/media/file'}/${prefix ? `${prefix}/` : ''}${encodeURIComponent(filename)}`,
+        },
+      },
       // Same database columns with or without R2, so one set of migrations.
       alwaysInsertFields: true,
     }),

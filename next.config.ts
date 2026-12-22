@@ -18,8 +18,13 @@ const nextConfig: NextConfig = {
     // Payload serves uploads from the same app and may append a cache-busting
     // query string; a pattern without `search` allows any query.
     // /seed/** holds the demo photos used when no database is configured.
-    // Uploads are served from R2 by Payload at /api/media/file/.
+    // Uploads are linked by absolute URL (MEDIA_URL): the copy's own
+    // /api/media/file on workers.dev, or media.albeik.us.
     localPatterns: [{ pathname: '/api/media/file/**' }, { pathname: '/seed/**' }],
+    remotePatterns: [
+      { protocol: 'https', hostname: 'media.albeik.us' },
+      { protocol: 'https', hostname: '**.workers.dev', pathname: '/api/media/file/**' },
+    ],
   },
   // Packages with Cloudflare Workers specific code; see
   // https://opennext.js.org/cloudflare/howtos/workerd
