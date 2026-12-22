@@ -26,8 +26,8 @@
     "seed": "NODE_OPTIONS=--no-deprecation payload run src/seed/index.ts",
     "seed:menu": "NODE_OPTIONS=--no-deprecation payload run src/seed/sync-menu.ts",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "deploy": "pnpm migrate && opennextjs-cloudflare build && opennextjs-cloudflare deploy",
-    "deploy:test": "opennextjs-cloudflare build && opennextjs-cloudflare deploy --env test"
+    "deploy:production": "scripts/deploy.sh production",
+    "deploy:test": "scripts/deploy.sh test"
   },
   "dependencies": {
     "@opennextjs/cloudflare": "1.21.2",

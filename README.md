@@ -27,7 +27,7 @@ pnpm install
 pnpm dev                # http://localhost:3000
 ```
 
-**Demo mode.** With no `DATABASE_URL`, the site runs on the scraped albeik.us content in `src/seed/content.ts` (photos in `public/seed/`). This also means Vercel deploys with zero environment variables. Order buttons go to AlBeik's real DoorDash and Uber Eats store pages. The admin (`/admin`) needs a database.
+**Demo mode.** With no `DATABASE_URL`, the site runs on the scraped albeik.us content in `src/seed/content.ts` (photos in `public/seed/`). Order buttons go to AlBeik's real DoorDash and Uber Eats store pages. The admin (`/admin`) needs a database.
 
 **CMS mode.** To edit content in the admin, add a Postgres database (a free [Neon](https://neon.tech) or Supabase project works):
 
@@ -114,14 +114,13 @@ Clicks are tracked as Umami custom events (`order_sheet_open`, `order_click` wit
 
 ## Deploying
 
-**Demo:** import the repo in Vercel and deploy. No settings or environment variables needed.
+The site runs on Cloudflare Workers since 2026-12-22: production at https://albeik.us, a Clover-sandbox test copy at https://albeik-test.tekrititaha.workers.dev. Setup, secrets and rollback are in [docs/cloudflare.md](docs/cloudflare.md). In short:
 
-**With the CMS** (how `albeik-us` runs since 2026-11-17; `albeik-usa`, built from the same repo, stays in demo mode):
+```
+pnpm deploy:test          # the test copy
+pnpm deploy:production    # migrations, then the real site
+```
 
-- **Database.** Storage → Create → Neon (free), connected to the project. It sets `DATABASE_URL` (pooled, used by the site) and `DATABASE_URL_UNPOOLED` (used for migrations).
-- **Photo storage.** Storage → Create → Blob, connected to the project. It sets `BLOB_READ_WRITE_TOKEN`, and uploads go to Vercel Blob (without it they'd go to the local `media/` folder, which Vercel doesn't keep).
-- **Secrets.** `PAYLOAD_SECRET` (random, see `.env.example`). The preview secret derives from it and the site's address comes from Vercel.
-- **Build command**, in the project's settings rather than a `vercel.json`, so the demo project isn't affected: `DATABASE_URL="$DATABASE_URL_UNPOOLED" pnpm migrate && pnpm build`.
-- **Content.** Once, from your machine with the project's variables (`vercel env pull`): `pnpm migrate && pnpm seed`. It fills the empty database and uploads the photos and hero video to Blob.
+Each deploys the last commit from a clean checkout, with secrets from the gitignored `.env.cloudflare.<copy>` file.
 
 **Create the admin account before sharing the URL** (sign up at `/admin` yourself, or run the seed with `SEED_ADMIN_*` set). Until an admin exists, anyone who opens `/admin` can create the first account. After that, admins add each other under Admin → Admins; there is no email sending yet, so a new admin gets a starting password from whoever adds them, and a forgotten password is reset by another admin.
