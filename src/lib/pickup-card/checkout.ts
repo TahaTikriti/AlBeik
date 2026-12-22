@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto'
-import { isIP } from 'node:net'
 
 import { getMenuPageData, getSite } from '@/lib/data'
 import type { SiteVM } from '@/lib/data/types'
 import { pickupWindow } from '@/lib/hours'
 import { loadCardProducts, quoteCardBasket } from './catalog'
 import { type CardConfig, getCardConfig } from './config'
+import { clientIp } from './limits'
 import { normalizePhone } from './phone'
 import { CardError } from './types'
 
@@ -158,17 +158,12 @@ export function readPayment(body: Record<string, unknown>, config: CardConfig, r
   const fingerprint = createHash('sha256')
     .update(JSON.stringify([pickupName, phone, email, quoteId, lines]))
     .digest('hex')
-  const forwarded = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
+  const forwarded = clientIp(request)
   const host = new URL(request.url).hostname
-  const clientIp = forwarded && isIP(forwarded) ? forwarded : '127.0.0.1'
-  if (
-    config.mode === 'clover' &&
-    !['localhost', '127.0.0.1', '[::1]'].includes(host) &&
-    !isIP(forwarded ?? '')
-  ) {
+  if (config.mode === 'clover' && !['localhost', '127.0.0.1', '[::1]'].includes(host) && !forwarded) {
     throw new CardError('The checkout could not identify the connection. Please try again.', 503)
   }
-  return { attemptId, pickupName, phone, email, source, fingerprint, clientIp }
+  return { attemptId, pickupName, phone, email, source, fingerprint, clientIp: forwarded ?? '127.0.0.1' }
 }
 
 /** Preview mode's fixture sources: a paid order, and a declined card. */

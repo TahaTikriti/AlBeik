@@ -30,8 +30,18 @@ export function hashIp(ip: string, secret: string) {
   return createHash('sha256').update(secret + ip).digest('hex').slice(0, 32)
 }
 
+/**
+ * The shopper's address. Cloudflare sets cf-connecting-ip itself (a shopper
+ * can't forge it there); elsewhere the first x-forwarded-for entry is theirs.
+ */
+export function clientIp(request: Request): string | undefined {
+  const address =
+    request.headers.get('cf-connecting-ip')?.trim() ||
+    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
+  return address && isIP(address) ? address : undefined
+}
+
 /** The request's address, hashed: what the limits count by. */
 export function requestAddress(request: Request) {
-  const forwarded = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
-  return hashIp(forwarded && isIP(forwarded) ? forwarded : '127.0.0.1', process.env.PAYLOAD_SECRET || 'dev')
+  return hashIp(clientIp(request) ?? '127.0.0.1', process.env.PAYLOAD_SECRET || 'dev')
 }

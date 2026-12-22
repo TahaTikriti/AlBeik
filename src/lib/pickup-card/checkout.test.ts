@@ -51,6 +51,14 @@ describe('readPayment', () => {
     expect(a).not.toBe(b)
   })
 
+  it("reads the shopper's address from Cloudflare's header", () => {
+    const clover = { mode: 'clover' } as Parameters<typeof readPayment>[1]
+    const onCloudflare = new Request('https://albeik.us/order/pickup/pay', {
+      headers: { 'cf-connecting-ip': '94.187.14.6', 'x-forwarded-for': '10.0.0.1' },
+    })
+    expect(readPayment(body({ source: 'clv_abc' }), clover, onCloudflare).clientIp).toBe('94.187.14.6')
+  })
+
   it('accepts the preview decline fixture', () => {
     expect(readPayment(body({ source: 'preview-decline' }), preview, request()).source).toBe('preview-decline')
   })
