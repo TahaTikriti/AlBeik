@@ -6,7 +6,7 @@
   "type": "module",
   "packageManager": "pnpm@10.34.7",
   "engines": {
-    "node": ">=20.9.0",
+    "node": ">=22.19.0",
     "pnpm": "^10"
   },
   "scripts": {
@@ -24,21 +24,24 @@
     "migrate:create": "NODE_OPTIONS=--no-deprecation payload migrate:create",
     "db:reset": "NODE_OPTIONS=--no-deprecation payload migrate:fresh --force-accept-warning",
     "seed": "NODE_OPTIONS=--no-deprecation payload run src/seed/index.ts",
-    "seed:menu": "NODE_OPTIONS=--no-deprecation payload run src/seed/sync-menu.ts"
+    "seed:menu": "NODE_OPTIONS=--no-deprecation payload run src/seed/sync-menu.ts",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy": "pnpm migrate && opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "deploy:test": "opennextjs-cloudflare build && opennextjs-cloudflare deploy --env test"
   },
   "dependencies": {
+    "@opennextjs/cloudflare": "1.21.2",
     "@payloadcms/db-postgres": "3.90.2",
     "@payloadcms/live-preview-react": "3.90.2",
     "@payloadcms/next": "3.90.2",
     "@payloadcms/richtext-lexical": "3.90.2",
-    "@payloadcms/storage-vercel-blob": "3.90.2",
+    "@payloadcms/storage-r2": "3.90.2",
     "@payloadcms/ui": "3.90.2",
     "graphql": "16.14.2",
-    "next": "16.4.6",
+    "next": "16.5.3",
     "payload": "3.90.2",
     "react": "19.3.0",
-    "react-dom": "19.3.0",
-    "sharp": "0.35.5"
+    "react-dom": "19.3.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "4.3.3",
@@ -46,18 +49,19 @@
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.7",
     "eslint": "9.39.5",
-    "eslint-config-next": "16.4.6",
+    "eslint-config-next": "16.5.3",
     "postcss": "8.5.30",
     "prettier": "3.9.10",
     "tailwindcss": "4.3.3",
     "typescript": "5.9.3",
-    "vitest": "4.1.11"
+    "vitest": "4.1.11",
+    "wrangler": "4.176.2"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
       "esbuild",
-      "sharp",
-      "unrs-resolver"
+      "unrs-resolver",
+      "workerd"
     ]
   }
 }

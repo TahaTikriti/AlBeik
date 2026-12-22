@@ -1,9 +1,9 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
-import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob'
+import { r2Storage } from '@payloadcms/storage-r2'
+import { getCloudflareContext } from '@opennextjs/cloudflare'
 import path from 'path'
 import { buildConfig } from 'payload'
-import sharp from 'sharp'
 import { fileURLToPath } from 'url'
 
 import { Categories } from './payload/collections/Categories'
@@ -18,6 +18,19 @@ import { Homepage } from './payload/globals/Homepage'
 import { SiteSettings } from './payload/globals/SiteSettings'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
+
+/**
+ * On Cloudflare the database is reached through Hyperdrive and photos live in
+ * R2, both handed to the Worker as bindings (wrangler.jsonc). Everywhere else
+ * (`next dev`, `next build`, `payload migrate`, tests) the database is
+ * DATABASE_URL and uploads go to the local media/ folder.
+ */
+const onWorkers = typeof navigator !== 'undefined' && navigator.userAgent === 'Cloudflare-Workers'
+type Bindings = {
+  HYPERDRIVE?: { connectionString: string }
+  MEDIA?: Parameters<typeof r2Storage>[0]['bucket']
+}
+const bindings = (onWorkers ? (await getCloudflareContext({ async: true })).env : {}) as Bindings
 
 export default buildConfig({
   admin: {
@@ -65,29 +78,24 @@ export default buildConfig({
   },
   db: postgresAdapter({
     pool: {
-      connectionString: process.env.DATABASE_URL || '',
+      connectionString: bindings.HYPERDRIVE?.connectionString || process.env.DATABASE_URL || '',
+      // A Worker can't reuse a connection from an earlier request, so each one
+      // is used once; Hyperdrive keeps the real connections to Neon warm.
+      ...(onWorkers ? { maxUses: 1 } : {}),
     },
     migrationDir: path.resolve(dirname, 'migrations'),
     // Migrations only, in every environment. Mixing dev-mode push with
     // migrations on one database makes Payload prompt interactively.
     push: false,
   }),
-  sharp,
   plugins: [
-    // Photos go to Vercel Blob when the site runs on Vercel with a Blob store
-    // connected (it sets BLOB_READ_WRITE_TOKEN); without it they're saved to
-    // the local media/ folder, which Vercel would lose on every deploy.
-    // Uploads go straight from the browser, past Vercel's 4.5 MB request
-    // limit, so full-size phone photos work.
-    vercelBlobStorage({
-      enabled: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
-      token: process.env.BLOB_READ_WRITE_TOKEN,
-      // Photos and the hero video are public, so links point straight at the
-      // Blob CDN (cached at the edge) instead of streaming every request
-      // through a server function.
-      collections: { media: { disablePayloadAccessControl: true } },
-      clientUploads: true,
-      // Same database columns with or without Blob, so one set of migrations.
+    // Photos and the hero video are served from R2 at /api/media/file/<name>,
+    // with range requests, so the video plays on iPhones.
+    r2Storage({
+      enabled: Boolean(bindings.MEDIA),
+      bucket: bindings.MEDIA as NonNullable<Bindings['MEDIA']>,
+      collections: { media: true },
+      // Same database columns with or without R2, so one set of migrations.
       alwaysInsertFields: true,
     }),
   ],

@@ -1,5 +1,6 @@
 import { Gutter } from '@payloadcms/ui'
 import type { AdminViewServerProps } from 'payload'
+import Link from 'next/link'
 import type { ReactNode } from 'react'
 
 import { startOfDay } from '@/lib/hours'
@@ -113,13 +114,13 @@ export async function Dashboard({ payload, user }: AdminViewServerProps) {
       </header>
 
       {settings.showPrices === false ? (
-        <a className="ab-dash__alert" href={SETTINGS}>
+        <Link className="ab-dash__alert" href={SETTINGS}>
           <Icon name="alert" />
           <span>
             <strong>Prices are hidden on the website.</strong> Turn on “Show prices” in Site
             settings to show them.
           </span>
-        </a>
+        </Link>
       ) : null}
 
       <section aria-labelledby="ab-now">

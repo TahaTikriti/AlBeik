@@ -4,13 +4,12 @@ import { environmentBadge } from './environment'
 
 describe('which environment the site is running in', () => {
   it('says nothing on the real site, or with online ordering off', () => {
-    expect(environmentBadge('clover', { CLOVER_ENV: 'production', VERCEL_ENV: 'production' })).toBeNull()
+    expect(environmentBadge('clover', { CLOVER_ENV: 'production' })).toBeNull()
     expect(environmentBadge(null, {})).toBeNull()
   })
 
-  it('names demo ordering, the Clover sandbox, and live keys on a test copy', () => {
+  it('names demo ordering and the Clover sandbox', () => {
     expect(environmentBadge('preview', {})?.tone).toBe('demo')
-    expect(environmentBadge('clover', { CLOVER_ENV: 'sandbox', VERCEL_ENV: 'preview' })?.tone).toBe('test')
-    expect(environmentBadge('clover', { CLOVER_ENV: 'production', VERCEL_ENV: 'preview' })?.tone).toBe('live')
+    expect(environmentBadge('clover', { CLOVER_ENV: 'sandbox' })?.tone).toBe('test')
   })
 })

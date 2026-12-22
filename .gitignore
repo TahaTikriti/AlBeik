@@ -26,3 +26,8 @@ npm-debug.log*
 .vercel
 .env*
 !.env.example
+
+# cloudflare
+/.open-next/
+/.wrangler/
+.dev.vars*

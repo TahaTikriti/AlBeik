@@ -18,10 +18,12 @@ const nextConfig: NextConfig = {
     // Payload serves uploads from the same app and may append a cache-busting
     // query string; a pattern without `search` allows any query.
     // /seed/** holds the demo photos used when no database is configured.
+    // Uploads are served from R2 by Payload at /api/media/file/.
     localPatterns: [{ pathname: '/api/media/file/**' }, { pathname: '/seed/**' }],
-    // Uploads on Vercel Blob (the admin's photos when the site runs with a database).
-    remotePatterns: [{ protocol: 'https', hostname: '*.public.blob.vercel-storage.com' }],
   },
+  // Packages with Cloudflare Workers specific code; see
+  // https://opennext.js.org/cloudflare/howtos/workerd
+  serverExternalPackages: ['jose', 'pg-cloudflare'],
   webpack: (webpackConfig) => {
     webpackConfig.resolve.extensionAlias = {
       '.cjs': ['.cts', '.cjs'],

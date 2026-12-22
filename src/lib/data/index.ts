@@ -53,11 +53,8 @@ export type LoadOptions = { draft: boolean }
 /** True once a database is configured; until then the site runs on demo data. */
 export const cmsEnabled = Boolean(process.env.DATABASE_URL)
 
-const vercelUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL
-const SERVER_URL = (
-  process.env.NEXT_PUBLIC_SERVER_URL ||
-  (vercelUrl ? `https://${vercelUrl}` : 'http://localhost:3000')
-).replace(/\/$/, '')
+/** The site's public address (wrangler.jsonc sets it per copy). */
+const SERVER_URL = (process.env.SERVER_URL || 'http://localhost:3000').replace(/\/$/, '')
 
 /** Payload is only loaded when the CMS is on, so demo mode needs no secret or database. */
 export async function getPayloadClient() {

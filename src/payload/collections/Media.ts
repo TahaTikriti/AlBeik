@@ -34,9 +34,12 @@ export const Media: CollectionConfig = {
     },
   ],
   upload: {
-    // Local disk on main; production needs a storage adapter (see README).
+    // Local disk in development; R2 on Cloudflare (payload.config.ts).
     staticDir: path.resolve(dirname, '../../../media'),
     mimeTypes: ['image/*', 'video/mp4', 'video/webm'],
     focalPoint: true,
+    // Cropping needs an image library (sharp) that can't run on Cloudflare;
+    // the focal point still sets which part of a photo stays in view.
+    crop: false,
   },
 }
