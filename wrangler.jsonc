@@ -37,7 +37,7 @@
     "test": {
       "name": "albeik-test",
       "vars": {
-        "SERVER_URL": "https://albeik-test.WORKERS_SUBDOMAIN.workers.dev",
+        "SERVER_URL": "https://albeik-test.tekrititaha.workers.dev",
         "CLOVER_ENV": "sandbox",
         "NEXT_INC_CACHE_R2_PREFIX": "incremental-cache-test"
       },
