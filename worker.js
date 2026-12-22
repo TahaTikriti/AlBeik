@@ -1,14 +1,46 @@
-// The Worker's entry: the site built by `opennextjs-cloudflare build`, plus the
-// morning cron (wrangler.jsonc `triggers`), which calls the same route the
-// admin's Link button uses: link new dishes to Clover and update prices.
+// The Worker's entry: the site built by `opennextjs-cloudflare build`, plus
+// - a cache for resized photos: OpenNext resizes on every request, so each
+//   result is kept in Cloudflare's edge cache (on albeik.us; workers.dev
+//   addresses have no cache, so there every request resizes);
+// - the morning cron (wrangler.jsonc `triggers`), which calls the same route
+//   as the admin's Link button: link new dishes to Clover and update prices.
 // See https://opennext.js.org/cloudflare/howtos/custom-worker
 // @ts-expect-error: generated at build time
 import site from './.open-next/worker.js'
 
-const worker = {
-  fetch: site.fetch,
+/**
+ * @typedef {{ waitUntil(p: Promise<unknown>): void }} Ctx
+ * @typedef {Record<string, string>} Env
+ */
 
-  /** @param {unknown} _event @param {Record<string, string>} env @param {{ waitUntil(p: Promise<unknown>): void }} ctx */
+/** @param {Request} request @param {Env} env @param {Ctx} ctx */
+async function resizedPhoto(request, env, ctx) {
+  // Next.js picks AVIF or WebP from the Accept header; cache each separately.
+  const accept = request.headers.get('accept') ?? ''
+  const format = accept.includes('image/avif')
+    ? 'avif'
+    : accept.includes('image/webp')
+      ? 'webp'
+      : 'original'
+  const key = new Request(`${request.url}&format=${format}`)
+  const cache = caches.default
+  const hit = await cache.match(key)
+  if (hit) return hit
+  const response = await site.fetch(request, env, ctx)
+  if (response.status === 200) ctx.waitUntil(cache.put(key, response.clone()))
+  return response
+}
+
+const worker = {
+  /** @param {Request} request @param {Env} env @param {Ctx} ctx */
+  async fetch(request, env, ctx) {
+    if (request.method === 'GET' && new URL(request.url).pathname === '/_next/image') {
+      return resizedPhoto(request, env, ctx)
+    }
+    return site.fetch(request, env, ctx)
+  },
+
+  /** @param {unknown} _event @param {Env} env @param {Ctx} ctx */
   async scheduled(_event, env, ctx) {
     const request = new Request(new URL('/cron/clover-prices', env.SERVER_URL), {
       headers: { authorization: `Bearer ${env.CRON_SECRET}` },
