@@ -25,10 +25,10 @@
   ],
   // Which pages the admin has refreshed since they were rendered.
   "d1_databases": [
-    { "binding": "NEXT_TAG_CACHE_D1", "database_name": "albeik-tags", "database_id": "D1_ID" }
+    { "binding": "NEXT_TAG_CACHE_D1", "database_name": "albeik-tags", "database_id": "f7968cf8-e988-4a5b-b928-51c7a4f7425f" }
   ],
   // Pooled connections to the Neon database.
-  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "HYPERDRIVE_ID" }],
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "9fb3100104e847ec974b9f2aafe8420a" }],
   "images": { "binding": "IMAGES" },
 
   "env": {
@@ -48,9 +48,9 @@
         { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "albeik-cache" }
       ],
       "d1_databases": [
-        { "binding": "NEXT_TAG_CACHE_D1", "database_name": "albeik-tags", "database_id": "D1_ID" }
+        { "binding": "NEXT_TAG_CACHE_D1", "database_name": "albeik-tags", "database_id": "f7968cf8-e988-4a5b-b928-51c7a4f7425f" }
       ],
-      "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "HYPERDRIVE_ID" }],
+      "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "9fb3100104e847ec974b9f2aafe8420a" }],
       "images": { "binding": "IMAGES" }
     }
   }
