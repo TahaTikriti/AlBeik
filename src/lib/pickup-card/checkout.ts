@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto'
 
+import { unstable_cache } from 'next/cache'
+
 import { getMenuPageData, getSite } from '@/lib/data'
 import type { SiteVM } from '@/lib/data/types'
 import { pickupWindow } from '@/lib/hours'
@@ -19,18 +21,14 @@ export async function currentProducts(config: CardConfig) {
   )
 }
 
-// One server instance's copy of the dishes, at most a minute old.
-let recent: { key: string; at: number; products: ReturnType<typeof currentProducts> } | null = null
-
-function recentProducts(config: CardConfig) {
-  const key = config.mode === 'clover' ? config.merchantId : 'preview'
-  if (recent && recent.key === key && Date.now() - recent.at < 60_000) return recent.products
-  const products = currentProducts(config)
-  recent = { key, at: Date.now(), products }
-  products.catch(() => {
-    if (recent?.products === products) recent = null
-  })
-  return products
+/**
+ * The dishes with Clover's prices, at most a minute old: one copy shared by
+ * every visitor (Next's data cache; R2 on Cloudflare), so a new server
+ * instance doesn't ask Clover again. An admin save clears it with the pages.
+ */
+export function sharedProducts(config: CardConfig) {
+  const merchant = config.mode === 'clover' ? config.merchantId : 'preview'
+  return unstable_cache(() => currentProducts(config), ['pickup-products', merchant], { revalidate: 60 })()
 }
 
 /**
@@ -44,7 +42,7 @@ export async function currentQuote(config: CardConfig, lines: unknown, { recent 
   if (!Array.isArray(lines) || !lines.length || lines.length > 50) {
     throw new CardError('Choose an item before reviewing your order.', 400)
   }
-  return quoteCardBasket(config, await (recent ? recentProducts(config) : currentProducts(config)), lines)
+  return quoteCardBasket(config, await (recent ? sharedProducts(config) : currentProducts(config)), lines)
 }
 
 export async function checkoutResponse(action: (config: CardConfig) => Promise<unknown>) {

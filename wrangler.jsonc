@@ -10,6 +10,10 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public", "fetch_redirect_error"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "observability": { "enabled": true },
+  // Run the site's code beside the database (Neon, AWS us-east-1) and Clover:
+  // a page makes several database round trips, so a visitor far away waits
+  // for one hop instead of many. Static files still come from the nearest city.
+  "placement": { "mode": "targeted", "region": "aws:us-east-1" },
   // albeik.us and www (redirected to albeik.us by worker.js). The workers.dev
   // address stays on too.
   "routes": [
@@ -47,6 +51,7 @@
       "name": "albeik-test",
       "routes": [],
       "workers_dev": true,
+      "placement": { "mode": "targeted", "region": "aws:us-east-1" },
       "vars": {
         "SERVER_URL": "https://albeik-test.tekrititaha.workers.dev",
         "MEDIA_URL": "https://albeik-test.tekrititaha.workers.dev/api/media/file",
