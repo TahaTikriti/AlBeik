@@ -29,6 +29,9 @@ pnpm install --frozen-lockfile --silent
 # so pages rendered at build time match the running Worker. Every line of the
 # file except the migrations-only address also becomes a Worker secret.
 eval "$(node "$root/scripts/deploy-settings.cjs" "$settings" "$copy" "$work/secrets.json")"
+# OpenNext's deploy step starts a local Cloudflare emulator, which wants a
+# direct database address for the Hyperdrive binding.
+export CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE="$DATABASE_URL_UNPOOLED"
 
 if [ "$copy" = production ]; then
   echo "Running database migrations…"
