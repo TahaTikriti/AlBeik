@@ -28,12 +28,25 @@ const isPopulated = <T extends object>(ref: Ref<T>): ref is T =>
 
 const orNull = (value: string | null | undefined) => (value?.trim() ? value.trim() : null)
 
-export function toImage(media: Ref<Media>): ImageVM | null {
+const FILE_PATH = '/api/media/file'
+
+/**
+ * Payload links uploads relatively while the site is built (the R2 plugin only
+ * runs on Cloudflare). Next.js on Workers can only resize photos it fetches by
+ * absolute URL, so point those links at MEDIA_URL (wrangler.jsonc).
+ */
+function mediaUrl(url: string, base: string | undefined): string {
+  return base && url.startsWith(FILE_PATH + '/')
+    ? base.replace(/\/$/, '') + url.slice(FILE_PATH.length)
+    : url
+}
+
+export function toImage(media: Ref<Media>, base = process.env.MEDIA_URL): ImageVM | null {
   if (!isPopulated(media) || !media.url || !media.width || !media.height) return null
   if (media.mimeType?.startsWith('video/')) return null
   return {
     kind: 'image',
-    url: media.url,
+    url: mediaUrl(media.url, base),
     alt: media.alt,
     width: media.width,
     height: media.height,
@@ -43,11 +56,12 @@ export function toImage(media: Ref<Media>): ImageVM | null {
   }
 }
 
-export function toMedia(media: Ref<Media>): MediaVM | null {
+export function toMedia(media: Ref<Media>, base = process.env.MEDIA_URL): MediaVM | null {
   if (isPopulated(media) && media.url && media.mimeType?.startsWith('video/')) {
-    return { kind: 'video', url: media.url, alt: media.alt, mimeType: media.mimeType, poster: null }
+    const url = mediaUrl(media.url, base)
+    return { kind: 'video', url, alt: media.alt, mimeType: media.mimeType, poster: null }
   }
-  return toImage(media)
+  return toImage(media, base)
 }
 
 /**
@@ -87,7 +101,9 @@ function demoOptions(doc: MenuItem) {
   const combo = typeof doc.comboPrice === 'number'
   const labels = [
     baseLabel(doc.name, combo),
-    ...(combo ? ['Combo'] : (doc.sizes ?? []).flatMap(({ label }) => (label?.trim() ? [label.trim()] : []))),
+    ...(combo
+      ? ['Combo']
+      : (doc.sizes ?? []).flatMap(({ label }) => (label?.trim() ? [label.trim()] : []))),
   ]
   return labels.map((label, index) => ({ label, cloverItemId: demoId(doc.slug, index) }))
 }
