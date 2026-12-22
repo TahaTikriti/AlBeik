@@ -39,6 +39,6 @@ if [ "$copy" = production ]; then
 fi
 
 echo "Building…"
-pnpm exec opennextjs-cloudflare build "${env_flag[@]}"
+pnpm exec opennextjs-cloudflare build ${env_flag[@]+"${env_flag[@]}"}
 echo "Deploying…"
-pnpm exec opennextjs-cloudflare deploy "${env_flag[@]}" --secrets-file "$work/secrets.json"
+pnpm exec opennextjs-cloudflare deploy ${env_flag[@]+"${env_flag[@]}"} --secrets-file "$work/secrets.json"
