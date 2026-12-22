@@ -127,6 +127,8 @@ export const copy = {
     walletOr: 'or pay by card',
     fieldsLoading: 'The card form is still loading.',
     fieldsFailed: 'The card form couldn’t load.',
+    // Clover's card check (sometimes with a "not a robot" puzzle) never answered.
+    cardCheckStalled: 'The card check didn’t finish, so nothing was charged. Please tap Pay again.',
     reload: 'Reload',
     pay: (total: string) => `Pay ${total}`,
     paying: 'Paying…',

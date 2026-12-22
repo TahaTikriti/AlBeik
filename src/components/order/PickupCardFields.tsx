@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { CardClient } from '@/lib/pickup-card/types'
 import { copy } from '@/theme/copy'
 
+import { within } from './bag/checkoutClient'
 import { PickupProgress } from './PickupProgress'
 
 const fields = [
@@ -104,7 +105,8 @@ export function PickupCardFields({
       setClover({ sdk: instance, elements })
       setLoadError(false)
       onReady(async () => {
-        const result = await instance.createToken()
+        // Clover may show a "not a robot" puzzle first; if it's closed, Clover never answers.
+        const result = await within(instance.createToken(), 60000, copy.checkout.cardCheckStalled)
         setErrors(result?.errors ?? {})
         if (!result?.token || Object.keys(result.errors ?? {}).length) {
           throw new Error('Check the card details.')

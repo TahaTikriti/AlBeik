@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { attempts, postCheckout, withTimeout, prefetchQuote, quoteKey, takeQuote } from './checkoutClient'
+import { attempts, postCheckout, withTimeout, prefetchQuote, quoteKey, takeQuote, within } from './checkoutClient'
 
 function fakeSession() {
   const data = new Map<string, string>()
@@ -75,5 +75,21 @@ describe('prefetchQuote', () => {
     await expect(takeQuote(quoteKey(bag))).resolves.toEqual({ quoteId: 'q1', totalCents: 2586 })
     expect(takeQuote(quoteKey(bag))).toBeNull()
     vi.unstubAllGlobals()
+  })
+})
+
+describe('within', () => {
+  it('passes through an answer that comes in time', async () => {
+    await expect(within(Promise.resolve('clv_token'), 1000, 'too slow')).resolves.toBe('clv_token')
+  })
+
+  it('gives up with the message when no answer comes', async () => {
+    vi.useFakeTimers()
+    const never = new Promise<string>(() => {})
+    const result = expect(within(never, 60000, 'The card check didn’t finish.')).rejects.toThrow(
+      'The card check didn’t finish.',
+    )
+    await vi.advanceTimersByTimeAsync(60000)
+    await result
   })
 })
