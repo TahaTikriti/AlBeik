@@ -2,6 +2,7 @@
 // - a cache for resized photos: OpenNext resizes on every request, so each
 //   result is kept in Cloudflare's edge cache (on albeik.us; workers.dev
 //   addresses have no cache, so there every request resizes);
+// - a redirect from www.albeik.us to albeik.us;
 // - the morning cron (wrangler.jsonc `triggers`), which calls the same route
 //   as the admin's Link button: link new dishes to Clover and update prices.
 // See https://opennext.js.org/cloudflare/howtos/custom-worker
@@ -34,7 +35,13 @@ async function resizedPhoto(request, env, ctx) {
 const worker = {
   /** @param {Request} request @param {Env} env @param {Ctx} ctx */
   async fetch(request, env, ctx) {
-    if (request.method === 'GET' && new URL(request.url).pathname === '/_next/image') {
+    const url = new URL(request.url)
+    // One address for search engines and shared links: www goes to albeik.us.
+    if (url.hostname.startsWith('www.')) {
+      url.hostname = url.hostname.slice(4)
+      return Response.redirect(url.toString(), 301)
+    }
+    if (request.method === 'GET' && url.pathname === '/_next/image') {
       return resizedPhoto(request, env, ctx)
     }
     return site.fetch(request, env, ctx)

@@ -10,6 +10,13 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public", "fetch_redirect_error"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "observability": { "enabled": true },
+  // albeik.us and www (redirected to albeik.us by worker.js). The workers.dev
+  // address stays on too.
+  "routes": [
+    { "pattern": "albeik.us", "custom_domain": true },
+    { "pattern": "www.albeik.us", "custom_domain": true }
+  ],
+  "workers_dev": true,
   "vars": {
     "SERVER_URL": "https://albeik.us",
     // Where photos and the hero video are linked from (see payload.config.ts).
@@ -38,6 +45,8 @@
     // Same database and photos as the real site.
     "test": {
       "name": "albeik-test",
+      "routes": [],
+      "workers_dev": true,
       "vars": {
         "SERVER_URL": "https://albeik-test.tekrititaha.workers.dev",
         "MEDIA_URL": "https://albeik-test.tekrititaha.workers.dev/api/media/file",
