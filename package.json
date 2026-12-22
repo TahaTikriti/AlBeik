@@ -11,7 +11,7 @@
   },
   "scripts": {
     "dev": "NODE_OPTIONS=--no-deprecation next dev",
-    "build": "NODE_OPTIONS=\"--no-deprecation --max-old-space-size=8000\" next build",
+    "build": "NODE_OPTIONS=\"--no-deprecation --max-old-space-size=8000\" next build --webpack",
     "start": "NODE_OPTIONS=--no-deprecation next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
@@ -40,6 +40,7 @@
     "graphql": "16.14.2",
     "next": "16.5.3",
     "payload": "3.90.2",
+    "pg-cloudflare": "1.4.1",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },
