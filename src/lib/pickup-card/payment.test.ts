@@ -317,6 +317,15 @@ describe('pickup card payment', () => {
       )
     }
   })
+  it("pays an order that Clover's first read doesn't return yet", async () => {
+    let reads = 0
+    mockClover((path) => {
+      if (path.endsWith('/orders/ORDER1') && ++reads === 1) return json({ message: 'Not Found' }, 404)
+      return undefined
+    })
+    expect(await submitCardPayment(config, makeInput(), prepare)).toMatchObject({ status: 'paid' })
+    expect(reads).toBe(2)
+  })
   it('holds an existing unpaid order for review if the POS lookup failed', async () => {
     const requests = mockClover((path) => {
       if (path.includes('/line_items?')) return json({}, 503)

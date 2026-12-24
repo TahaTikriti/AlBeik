@@ -78,6 +78,25 @@ function lineSignatures(value: unknown) {
     .sort()
 }
 
+/** Not found, too many requests, a server error or no answer: worth asking again. */
+function temporary(error: unknown) {
+  return !(error instanceof CloverHttpError) || [404, 429].includes(error.status) || error.status >= 500
+}
+
+/** Reads only: tries again after 0.4 s and 1.2 s when the failure looks temporary. */
+async function soon<T>(read: () => Promise<T>) {
+  for (const wait of [400, 1200]) {
+    try {
+      return await read()
+    } catch (error) {
+      if (!temporary(error)) throw error
+      console.warn('[pickup] Clover read failed, retrying', error instanceof CloverHttpError ? error.status : error)
+      await new Promise((resolve) => setTimeout(resolve, wait))
+    }
+  }
+  return read()
+}
+
 export async function orderMatches(
   config: Sandbox,
   orderId: string,
@@ -85,10 +104,12 @@ export async function orderMatches(
   totalCents: number,
 ) {
   const url = platform(config) + '/orders/' + encodeURIComponent(orderId)
-  const [order, items] = await Promise.all([
-    request(url, config.restToken),
+  // Read one after the other, and again shortly if Clover's live system
+  // doesn't return the order it has just created yet.
+  const order = await soon(() => request(url, config.restToken))
+  const items = await soon(() =>
     request(url + '/line_items?expand=modifications&limit=1000', config.restToken),
-  ])
+  )
   const expected = lineSignatures(cart.lineItems)
   return (
     id(order) === orderId &&

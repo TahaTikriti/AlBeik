@@ -308,7 +308,14 @@ export async function submitCardPayment(
   }
 
   const matched = await orderMatches(config, orderId, orderCart, attempt.totalCents).catch(
-    () => null,
+    (error: unknown) => {
+      console.error(
+        '[pickup] Could not check the new Clover order',
+        orderId,
+        error instanceof CloverHttpError ? error.status + ' ' + (error.code ?? '') : error,
+      )
+      return null
+    },
   )
   if (matched === null) {
     await store.claim(id, 'needs-review', true)
