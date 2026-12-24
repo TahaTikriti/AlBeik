@@ -318,8 +318,10 @@ export async function submitCardPayment(
     },
   )
   if (matched === null) {
-    await store.claim(id, 'needs-review', true)
-    return report(store, id, await receipt(config, store, id, attempt))
+    // Nothing was charged yet: close the order so the shop never sees it as one to make.
+    await stop(store, id, notCharged.lost, orderId)
+    await cancelUnpaid(config, orderId)
+    throw new CardError(notCharged.lost.message, notCharged.lost.status, 'not_submitted')
   }
   if (!matched) {
     const stopped = {

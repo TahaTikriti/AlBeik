@@ -326,19 +326,22 @@ describe('pickup card payment', () => {
     expect(await submitCardPayment(config, makeInput(), prepare)).toMatchObject({ status: 'paid' })
     expect(reads).toBe(2)
   })
-  it('holds an existing unpaid order for review if the POS lookup failed', async () => {
+  it("cancels the unpaid order, without charging, when the new order can't be checked", async () => {
     const requests = mockClover((path) => {
       if (path.includes('/line_items?')) return json({}, 503)
       return undefined
     })
     const input = makeInput()
-    expect(await submitCardPayment(config, input, prepare)).toMatchObject({
-      status: 'review',
-      orderId: 'ORDER1',
+    await expect(submitCardPayment(config, input, prepare)).rejects.toMatchObject({
+      code: 'not_submitted',
+      message: "This order didn't go through. You were not charged.",
     })
-    expect(await reconcileCardPayment(config, input.attemptId)).toMatchObject({ status: 'review' })
-    expect(requests.filter((r) => r.method === 'POST').map((r) => r.path)).toEqual([
-      '/v3/merchants/M1/atomic_order/orders',
+    await expect(reconcileCardPayment(config, input.attemptId)).rejects.toMatchObject({
+      code: 'not_submitted',
+    })
+    expect(requests.filter((r) => r.method !== 'GET').map((r) => r.method + ' ' + r.path)).toEqual([
+      'POST /v3/merchants/M1/atomic_order/orders',
+      'DELETE /v3/merchants/M1/orders/ORDER1',
     ])
   })
   it('uses an isolated simulated payment and ticket in preview', async () => {
