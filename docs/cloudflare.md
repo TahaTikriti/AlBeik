@@ -4,7 +4,7 @@ The site runs as a Cloudflare Worker (Next.js through [OpenNext](https://opennex
 
 | Copy | Address | Clover |
 |---|---|---|
-| Production (`albeik`) | https://albeik.us (also albeik.tekrititaha.workers.dev) | live keys once added; Demo until then |
+| Production (`albeik`) | https://albeik.us (www redirects; also albeik.tekrititaha.workers.dev) | live keys; real charges only when the admin sets Online ordering to On |
 | Test (`albeik-test`) | https://albeik-test.tekrititaha.workers.dev | sandbox, test cards only, open at any hour |
 
 Both copies share the database, the photos and the page cache.
@@ -19,7 +19,7 @@ All of these are in Cloudflare account `66beebf917c095e8a92f3bd804f9582c` and de
 - **R2 `albeik-cache`.** Rendered pages. The test copy uses the `incremental-cache-test` prefix.
 - **D1 `albeik-tags`.** Records which pages the admin has refreshed since they were rendered.
 - **Images binding.** Resizes photos for `next/image`.
-- **Cron `0 10 * * *`.** Production only. Every morning at 10:00 UTC it calls `/cron/clover-prices` with `CRON_SECRET`, which links new dishes to Clover and updates prices. It runs only once the live Clover keys are set.
+- **Cron `0 10 * * *`.** Production only. Every morning at 10:00 UTC it calls `/cron/clover-prices` with `CRON_SECRET`, which links new dishes to Clover and updates prices.
 
 ## Settings and secrets
 
@@ -67,7 +67,7 @@ The script deploys the **last commit**, not uncommitted changes. It builds in a 
 
 ## DNS and email
 
-The albeik.us zone is on this Cloudflare account (Free plan), and Namecheap points to its nameservers `cash.ns.cloudflare.com` and `josephine.ns.cloudflare.com`. The email records (MX to ppe-hosted.com, SPF, the Microsoft and Google verification TXT records, `autodiscover` and `email` CNAMEs) were copied from the old zone and must stay **DNS only** (grey cloud). The website records are added by the Worker's custom domains: Workers & Pages → `albeik` → Settings → Domains & Routes.
+The albeik.us zone is on this Cloudflare account (Free plan). Since 24 December 2026 Namecheap points to its nameservers `cash.ns.cloudflare.com` and `josephine.ns.cloudflare.com`. The email records (MX to ppe-hosted.com, SPF, the Microsoft and Google verification TXT records, `autodiscover` and `email` CNAMEs) were copied from the old zone and must stay **DNS only** (grey cloud). The website records are added by the Worker's custom domains: Workers & Pages → `albeik` → Settings → Domains & Routes.
 
 ## Vercel
 
