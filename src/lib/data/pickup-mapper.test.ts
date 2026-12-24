@@ -91,6 +91,10 @@ describe('site view model with online pickup', () => {
     expect(ordering('off')).toMatchObject({ enabled: false, mode: null })
   })
 
+  it('keeps demo ordering open at any hour: nothing is charged', () => {
+    expect(ordering('demo').alwaysOpen).toBe(true)
+  })
+
   it('keeps the test copy open whatever the shared admin says', () => {
     expect(ordering('off', sandbox)).toEqual({ enabled: true, mode: 'clover', prepMinutes: 25, alwaysOpen: true })
   })

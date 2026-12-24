@@ -270,6 +270,7 @@ export function toSocial(social: { platform: SocialPlatform; url: string }): Soc
 /**
  * Online ordering follows the admin's choice (off, demo, on), except on the
  * sandbox test copy, which ignores it and the opening hours (`alwaysOpen`).
+ * Demo ordering ignores the opening hours too.
  */
 export function toSite(
   settings: SiteSetting,
@@ -297,7 +298,8 @@ export function toSite(
       enabled: mode !== null,
       mode,
       prepMinutes: settings.prepMinutes ?? 20,
-      alwaysOpen: isTestCopy(env),
+      // Demo charges nothing, so anyone can try it at any hour.
+      alwaysOpen: isTestCopy(env) || mode === 'preview',
     },
   }
 }
