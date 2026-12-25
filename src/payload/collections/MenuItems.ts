@@ -24,7 +24,7 @@ export const MenuItems: CollectionConfig = {
   admin: {
     useAsTitle: 'name',
     group: 'Menu',
-    description: 'Every dish on the site. Open one to change its price, description or photo.',
+    description: 'Every dish on the site. Open one to change its name, description or photo.',
     // Prices next to the name: on a phone only the first columns fit.
     defaultColumns: ['name', 'price', 'comboPrice', 'dealPrice', 'available', 'category'],
     pagination: { defaultLimit: 100 },
@@ -149,7 +149,7 @@ export const MenuItems: CollectionConfig = {
       admin: {
         step: 0.01,
         description:
-          'To put this dish on offer: the site shows the deal price and crosses out the normal price. Empty it to end the offer.',
+          'Only works for a dish customers can\'t order on the website: it shows this price and crosses out the normal one. Dishes ordered online always sell at Clover\'s price, so announce those offers in Site settings → Offer banner.',
         components: { Cell: '/payload/admin/cells#PriceCell' },
       },
     },

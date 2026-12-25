@@ -12,6 +12,7 @@ import {
   printOrder,
   readPayment,
 } from './payment-clover'
+import { DEMO_ORDER_PREFIX } from './demo-order'
 import type { CheckoutStore, WebOrderSummary } from './store'
 import type { CardQuote, CardReceipt } from './types'
 import { CardError } from './types'
@@ -279,7 +280,7 @@ export async function submitCardPayment(
   try {
     orderId =
       config.mode === 'preview'
-        ? 'TEST-' + input.attemptId.slice(0, 8).toUpperCase()
+        ? DEMO_ORDER_PREFIX + input.attemptId.slice(0, 8).toUpperCase()
         : await createOrder(
             config,
             orderCart,

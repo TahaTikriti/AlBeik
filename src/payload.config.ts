@@ -2,10 +2,12 @@ import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { r2Storage } from '@payloadcms/storage-r2'
 import { getCloudflareContext } from '@opennextjs/cloudflare'
+import crypto from 'crypto'
 import path from 'path'
 import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
 
+import { withManyRounds } from './lib/workers-pbkdf2'
 import { Categories } from './payload/collections/Categories'
 import { CheckoutSteps } from './payload/collections/CheckoutSteps'
 import { Media } from './payload/collections/Media'
@@ -30,6 +32,8 @@ type Bindings = {
   HYPERDRIVE?: { connectionString: string }
   MEDIA?: Parameters<typeof r2Storage>[0]['bucket']
 }
+// Admin passwords need more hashing rounds than Cloudflare's built-in allows.
+if (onWorkers) crypto.pbkdf2 = withManyRounds(crypto.pbkdf2)
 const bindings = (onWorkers ? (await getCloudflareContext({ async: true })).env : {}) as Bindings
 
 export default buildConfig({

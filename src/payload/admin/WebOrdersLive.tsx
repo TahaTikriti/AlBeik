@@ -1,8 +1,10 @@
 'use client'
 
+import { useAuth } from '@payloadcms/ui'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { startOfDay } from '@/lib/hours'
+import { isDemoOrder } from '@/lib/pickup-card/demo-order'
 
 type Line = { name: string; quantity: number }
 type WebOrder = {
@@ -19,6 +21,8 @@ type WebOrder = {
 }
 
 const POLL_MS = 15_000
+/** Renew the two-hour sign-in once less than this is left. */
+const RENEW_MS = 60 * 60_000
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
 const STATUS: Record<WebOrder['status'], string> = {
   paid: 'Paid',
@@ -36,7 +40,7 @@ function phoneLabel(e164: string) {
 function KitchenTicket({ order }: { order: WebOrder }) {
   const [checking, setChecking] = useState(false)
   const [message, setMessage] = useState('')
-  if (order.cloverOrderId?.startsWith('TEST-')) return <span>Simulated kitchen ticket</span>
+  if (isDemoOrder(order)) return <span>Simulated kitchen ticket</span>
 
   async function check() {
     setChecking(true)
@@ -87,7 +91,8 @@ function chime(context: AudioContext) {
 /**
  * Today's web orders, newest first, checked every 15 seconds. A new paid
  * order flashes and, once sound is on, chimes. Browsers only allow sound
- * after a click, hence the button.
+ * after a click, hence the button. While this screen is open it keeps itself
+ * signed in, so the counter doesn't miss orders two hours into a shift.
  */
 export function WebOrdersLive({ timeZone }: { timeZone: string }) {
   const [orders, setOrders] = useState<WebOrder[] | null>(null)
@@ -97,6 +102,7 @@ export function WebOrdersLive({ timeZone }: { timeZone: string }) {
   const [checkedAt, setCheckedAt] = useState<Date | null>(null)
   const audio = useRef<AudioContext | null>(null)
   const seen = useRef<Set<number> | null>(null)
+  const { refreshCookieAsync, tokenExpirationMs } = useAuth()
 
   const load = useCallback(async () => {
     const since = startOfDay(timeZone).toISOString()
@@ -142,6 +148,13 @@ export function WebOrdersLive({ timeZone }: { timeZone: string }) {
     }
   }, [load])
 
+  // Each check moves checkedAt, so this looks at the sign-in every 15 seconds.
+  useEffect(() => {
+    if (!checkedAt || !tokenExpirationMs) return
+    if (tokenExpirationMs - checkedAt.getTime() < RENEW_MS) void refreshCookieAsync()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per check, not per renewed token
+  }, [checkedAt])
+
   function toggleSound() {
     if (soundOn) {
       void audio.current?.suspend()
@@ -155,7 +168,7 @@ export function WebOrdersLive({ timeZone }: { timeZone: string }) {
 
   const time = (iso: string) =>
     new Date(iso).toLocaleTimeString('en-US', { timeZone, hour: 'numeric', minute: '2-digit' })
-  const paid = (orders ?? []).filter((o) => o.status === 'paid')
+  const paid = (orders ?? []).filter((o) => o.status === 'paid' && !isDemoOrder(o))
   const total = paid.reduce((sum, o) => sum + (o.totalCents ?? 0), 0)
 
   return (
@@ -207,7 +220,9 @@ export function WebOrdersLive({ timeZone }: { timeZone: string }) {
               </ul>
               <div className="ab-orders__money">
                 <strong>{order.totalCents != null ? money.format(order.totalCents / 100) : '—'}</strong>
-                <span className="ab-orders__status">{STATUS[order.status]}</span>
+                <span className="ab-orders__status">
+                  {order.status === 'paid' && isDemoOrder(order) ? 'Demo, not charged' : STATUS[order.status]}
+                </span>
                 {order.status === 'paid' && <KitchenTicket order={order} />}
               </div>
               {order.status === 'review' ? (

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 
 import { startOfDay } from '@/lib/hours'
+import { isDemoOrder } from '@/lib/pickup-card/demo-order'
 
 import './dashboard.scss'
 
@@ -58,16 +59,21 @@ export async function Dashboard({ payload, user }: AdminViewServerProps) {
       collection: 'menu-items',
       where: { and: [{ dealPrice: { exists: true } }, { available: { equals: true } }] },
       sort: 'name',
-      limit: 3,
       depth: 0,
-      select: { name: true, dealPrice: true },
+      pagination: false,
+      select: { name: true, dealPrice: true, pickupOptions: true },
     }),
     payload.findGlobal({ slug: 'site-settings', depth: 0 }),
   ])
 
   const timeZone = settings.timezone || 'America/Chicago'
   const banner = bannerStatus(settings.banner, timeZone)
-  const online = (settings.onlineOrdering ?? 'off') !== 'off'
+  const ordering = settings.onlineOrdering ?? 'off'
+  const online = ordering !== 'off'
+  // A dish sold online shows Clover's price, never a deal (see toMenuItem); in Demo that's every dish.
+  const showing = deals.docs.filter(
+    (d) => ordering === 'off' || (ordering === 'live' && !d.pickupOptions?.length),
+  )
   const today = online
     ? await payload.find({
         collection: 'web-orders',
@@ -80,20 +86,22 @@ export async function Dashboard({ payload, user }: AdminViewServerProps) {
         limit: 500,
         depth: 0,
         pagination: false,
-        select: { totalCents: true },
+        select: { totalCents: true, cloverOrderId: true },
       })
     : null
-  const todayTotal = today?.docs.reduce((sum, o) => sum + (o.totalCents ?? 0), 0) ?? 0
+  const paidToday = today?.docs.filter((o) => !isDemoOrder(o)) ?? []
+  const todayTotal = paidToday.reduce((sum, o) => sum + (o.totalCents ?? 0), 0)
   const name =
     (user && 'name' in user && typeof user.name === 'string' && user.name.trim()) ||
     (user?.email ? String(user.email).split('@')[0] : '')
   const site = '/'
 
-  const dealNote = deals.docs.length
-    ? deals.docs
+  const dealNote = showing.length
+    ? showing
+        .slice(0, 3)
         .map((d) => `${d.name} ${typeof d.dealPrice === 'number' ? money.format(d.dealPrice) : ''}`)
-        .join(' · ') + (deals.totalDocs > deals.docs.length ? ' …' : '')
-    : 'No deals running'
+        .join(' · ') + (showing.length > 3 ? ' …' : '')
+    : ''
 
   return (
     <Gutter className="ab-dash">
@@ -105,7 +113,7 @@ export async function Dashboard({ payload, user }: AdminViewServerProps) {
           </h1>
           <p className="ab-dash__lede">
             Everything you change here is on the website as soon as you press{' '}
-            <strong>Publish changes</strong>.
+            <strong>Publish changes</strong> or <strong>Save</strong>.
           </p>
         </div>
         <a className="ab-dash__site" href={site} target="_blank" rel="noreferrer">
@@ -132,10 +140,10 @@ export async function Dashboard({ payload, user }: AdminViewServerProps) {
             <Stat
               href={WEB_ORDERS}
               label="Web orders today"
-              value={today.docs.length}
-              note={today.docs.length ? `${money.format(todayTotal / 100)} paid` : 'none yet'}
-              accent={today.docs.length > 0}
-              muted={!today.docs.length}
+              value={paidToday.length}
+              note={paidToday.length ? `${money.format(todayTotal / 100)} paid` : 'none yet'}
+              accent={paidToday.length > 0}
+              muted={!paidToday.length}
             />
           ) : null}
           <Stat
@@ -151,14 +159,15 @@ export async function Dashboard({ payload, user }: AdminViewServerProps) {
             note={hidden.totalDocs ? 'sold out or seasonal' : 'nothing hidden'}
             muted={!hidden.totalDocs}
           />
-          <Stat
-            href={`${DISHES}?where[dealPrice][exists]=true`}
-            label="On offer"
-            value={deals.totalDocs}
-            note={dealNote}
-            accent={deals.totalDocs > 0}
-            muted={!deals.totalDocs}
-          />
+          {showing.length ? (
+            <Stat
+              href={`${DISHES}?where[dealPrice][exists]=true`}
+              label="On offer"
+              value={showing.length}
+              note={dealNote}
+              accent
+            />
+          ) : null}
           <Stat
             href={SETTINGS}
             label="Offer banner"
@@ -184,22 +193,16 @@ export async function Dashboard({ payload, user }: AdminViewServerProps) {
             />
           ) : null}
           <Action
-            href={DISHES}
+            href={SETTINGS}
             icon="tag"
-            title="Change a price"
-            hint="Open the dish, type the new price, Publish changes."
-          />
-          <Action
-            href={DISHES}
-            icon="percent"
-            title="Put a dish on offer"
-            hint="Fill in its Deal price. Empty it to end the offer."
+            title="Update prices from Clover"
+            hint="Change the price in Clover, then Site settings → Ordering → Link dishes to Clover."
           />
           <Action
             href={DISHES}
             icon="eyeOff"
-            title="Hide a sold-out dish"
-            hint="Untick “On the menu”. Tick it to bring it back."
+            title="Hide a dish"
+            hint="Untick “On the menu”. Sold out just for today? Mark it in Clover."
           />
           <Action
             href={SETTINGS}
@@ -228,7 +231,7 @@ export async function Dashboard({ payload, user }: AdminViewServerProps) {
         </h2>
         <div className="ab-dash__groups">
           <Group title="Menu">
-            <Item href={DISHES} title="Dishes" text="Names, prices, deals, photos" create />
+            <Item href={DISHES} title="Dishes" text="Names, descriptions, photos" create />
             <Item
               href={`${ADMIN}/collections/categories`}
               title="Menu sections"
@@ -371,7 +374,6 @@ function Item({
 
 const ICONS = {
   tag: 'M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9Zm5-4.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z',
-  percent: 'M19 5 5 19M7 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm10 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z',
   eyeOff:
     'M3 3l18 18M10.6 5.1A9.7 9.7 0 0 1 12 5c5 0 9 5 9 7a9 9 0 0 1-2.3 3.3M6.3 6.3C4.2 7.8 3 10 3 12c0 2 4 7 9 7a9 9 0 0 0 4.3-1.1M9.9 9.9a3 3 0 0 0 4.2 4.2',
   megaphone: 'M3 10v4h3l7 4V6L6 10H3Zm13-1a4 4 0 0 1 0 6m2.5-8.5a7.5 7.5 0 0 1 0 11',

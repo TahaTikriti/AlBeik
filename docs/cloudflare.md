@@ -60,6 +60,7 @@ The script deploys the **last commit**, not uncommitted changes. It builds in a 
 
 - The build uses webpack (`next build --webpack`). Turbopack's output for drizzle-kit doesn't load on Workers.
 - There is no sharp, so the admin's crop tool is off. Focal points still work, and photos are resized by Cloudflare Images.
+- Admin passwords: Payload hashes them with 600,000 rounds of PBKDF2 and Cloudflare's built-in stops at 100,000, so `src/lib/workers-pbkdf2.ts` does those rounds in JavaScript. Same hash, a bit slower. Each admin's stored password moves to this format at their next sign-in, and a version from before 25 December 2026 can't read it: **after that, don't roll back to an older deployment, and deploy both copies together** (they share the database), or nobody can sign in there.
 - Photo links are absolute (`MEDIA_URL`), because OpenNext's resizer only fetches relative links from static assets. The data layer rewrites relative upload links stored in the database (`src/lib/data/mappers.ts`).
 - Clover calls use `redirect: "error"`, which needs the `fetch_redirect_error` compatibility flag.
 - Resized photos are cached at the edge only on the custom domain. `workers.dev` addresses have no cache, so every photo there is resized on each request (about 1–2 s).

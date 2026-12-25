@@ -1,0 +1,6 @@
+/* Payload hides "Edit Image" (the focal point) on phones; the editor works there too. */
+@media (max-width: 768px) {
+  .file-field__edit {
+    display: block;
+  }
+}
