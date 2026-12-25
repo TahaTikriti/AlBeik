@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { normalizePhone } from '@/lib/pickup-card/phone'
+
 import { attempts, postCheckout, withTimeout, prefetchQuote, quoteKey, takeQuote, walletDetails, within } from './checkoutClient'
 
 function fakeSession() {
@@ -116,5 +118,13 @@ describe('walletDetails', () => {
 
   it('leaves the details alone when the sheet gives nothing', () => {
     expect(walletDetails({ name: 'Omar', phone: '816', email: '' })).toEqual({ name: 'Omar', phone: '816', email: '' })
+  })
+})
+
+describe('normalizePhone', () => {
+  it('takes US numbers however the sheet writes them, and no other country’s', () => {
+    expect(normalizePhone('+1 (816) 216-1703')).toBe('+18162161703')
+    expect(normalizePhone('816-216-1703')).toBe('+18162161703')
+    expect(normalizePhone('+961 3 123 456')).toBeNull()
   })
 })
