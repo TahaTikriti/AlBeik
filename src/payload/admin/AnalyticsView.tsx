@@ -72,17 +72,24 @@ export async function AnalyticsView({
     orders(req.payload, range).catch(() => null),
   ])
   const stats = traffic.state === 'connected' ? traffic.stats : null
-  const cards = [
-    ['Visitors', count(stats?.visitors)],
-    ['Visits', count(stats?.visits)],
-    ['Page views', count(stats?.pageviews)],
+  const pickups = [
     ['Paid pickups', count(sales?.paid)],
     ['Gross pickup sales', dollars(sales?.gross)],
-    [
-      'Sales per visitor',
-      dollars(stats?.visitors && sales ? sales.gross / stats.visitors : undefined),
-    ],
   ]
+  // Umami's free plan has no API key: leave its figures out rather than show dashes.
+  const cards =
+    traffic.state === 'setup'
+      ? pickups
+      : [
+          ['Visitors', count(stats?.visitors)],
+          ['Visits', count(stats?.visits)],
+          ['Page views', count(stats?.pageviews)],
+          ...pickups,
+          [
+            'Sales per visitor',
+            dollars(stats?.visitors && sales ? sales.gross / stats.visitors : undefined),
+          ],
+        ]
   return (
     <DefaultTemplate
       i18n={req.i18n}
@@ -119,8 +126,11 @@ export async function AnalyticsView({
         </header>
         {traffic.state === 'setup' ? (
           <p role="status">
-            Umami setup is incomplete. Configure the website ID and server API key, then rebuild the
-            site.
+            Visitors, popular dishes and button clicks are in{' '}
+            <a href="https://cloud.umami.is" target="_blank" rel="noreferrer">
+              Umami
+            </a>
+            . Showing them here needs a paid Umami plan.
           </p>
         ) : !stats ? (
           <p role="status">

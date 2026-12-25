@@ -10,7 +10,7 @@
 
 ## Analytics setup
 
-Set NEXT_PUBLIC_UMAMI_WEBSITE_ID at build time and UMAMI_API_KEY in server secrets for the same Umami Cloud site. Rebuild after changing the ID. Do not commit credentials. Open Admin → Website analytics. Missing credentials show setup guidance. An unavailable service displays missing data separately from measured zeroes.
+Set NEXT_PUBLIC_UMAMI_WEBSITE_ID in the production `vars` of wrangler.jsonc (it is public: every page contains it) and deploy again, because it is read at build time. Umami's free Hobby plan covers 1 website, 100,000 events a month and 6 months of history, without API access, so use Umami's own dashboard. On a paid plan, add UMAMI_API_KEY (a secret, never committed) to `.env.cloudflare.production` to show the figures in Admin → Website analytics. Until then that page links to Umami. An unavailable service displays missing data separately from measured zeroes.
 
 Check the home page, a menu item and a pickup attempt in a clean browser. Compare page views and action counts against the Umami dashboard. Repeat a confirmation page load and check that it does not create another paid order. Use the live filter to exclude demo, sandbox and ordering-off periods. Tag campaign links with utm_source, utm_medium and utm_campaign. Never put customer details in campaign labels.
 
