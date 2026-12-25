@@ -16,6 +16,8 @@ const LIMIT_ID = /^limit:([a-z]{1,20}):([0-9a-f]{1,64}):(\d{1,16})$/
 function attemptDirectory(root: string, attemptId: string) {
   const match = SCOPED_ID.exec(attemptId)
   if (match) return join(root, match[1]!, match[2]!)
+  const guard = /^guard:([a-f0-9]{64})$/.exec(attemptId)
+  if (guard) return join(root, 'guards', guard[1]!)
   const limit = LIMIT_ID.exec(attemptId)
   if (limit) return join(root, 'limits', limit[1]!, limit[2]! + '-' + limit[3]!)
   throw new CardError('Invalid checkout reference.', 400)

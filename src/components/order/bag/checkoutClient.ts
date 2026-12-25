@@ -41,12 +41,16 @@ export const attempts = {
     session((s) => {
       if (s.getItem(PENDING)) return null
       const id = crypto.randomUUID()
-      s.setItem(PENDING, id)
       s.setItem(LAST, id)
+      s.setItem(PENDING, id)
       return id
     }),
-  /** Clover has answered: the next Pay is a new attempt. */
-  settle: () => session((s) => s.removeItem(PENDING)),
+  /** An old tab or an unresolved charge must never unlock a newer checkout. */
+  settle: (id: string, status: 'pending' | 'review' | 'paid' | 'declined' | 'not_submitted') =>
+    session((s) => {
+      if (status === 'pending' || status === 'review') return
+      if (s.getItem(PENDING) === id) s.removeItem(PENDING)
+    }),
 }
 
 export type CheckoutError = Error & { code?: string; status?: number; detail?: Record<string, unknown> }

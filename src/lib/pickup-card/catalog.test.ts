@@ -263,7 +263,10 @@ describe('preview menu', () => {
         ],
       },
     ]
-    const [product] = await loadCardProducts(preview, previewLinks, menu)
+    const [product] = await loadCardProducts(preview, previewLinks, [
+      ...menu,
+      { ...menu[0]!, slug: 'extra-sauce', name: 'Extra Sauce', price: 0.75, comboPrice: null },
+    ])
     expect(product!.options.map((o) => [o.label, o.priceCents])).toEqual([
       ['Sandwich', 1165],
       ['Combo', 1724],
@@ -277,6 +280,15 @@ describe('preview menu', () => {
       { optionId: 'DEMOCOMBO0001', modifierIds: ['demo-side-fries', 'demo-extra-sauce'], quantity: 1 },
     ])
     expect(quote).toMatchObject({ subtotalCents: 1799, taxCents: 144, totalCents: 1943 })
+    const standalone = await quoteCardBasket(preview, [product!], [
+      { optionId: 'DEMOSANDWICH1', modifierIds: [], quantity: 1 },
+    ])
+    expect(standalone.quote.subtotalCents).toBe(1165)
+    const upgraded = await quoteCardBasket(preview, [product!], [
+      { optionId: 'DEMOCOMBO0001', modifierIds: ['demo-large-fries'], quantity: 2 },
+    ])
+    expect(upgraded.quote.subtotalCents).toBe(3648)
+    expect(upgraded.quote.lines[0]?.name).toContain('Large fries + 20 oz fountain drink')
     expect(request).not.toHaveBeenCalled()
   })
 })

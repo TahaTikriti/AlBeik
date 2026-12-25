@@ -9,7 +9,9 @@ import { DishOrderButton } from '@/components/order/DishOrderButton'
 import { StickyOrderBar } from '@/components/shell/StickyOrderBar'
 import { Img } from '@/components/ui/Img'
 import { ui } from '@/components/ui/classes'
+import { DishView } from '@/lib/analytics/UmamiScript'
 import type { ItemPageData } from '@/lib/data/types'
+import { baseLabel } from '@/lib/pickup-card/clover-match'
 import { formatPrice } from '@/lib/text'
 import { copy } from '@/theme/copy'
 import { Leaf, Smoke, Steam } from '@/theme/motifs'
@@ -24,6 +26,7 @@ export function ItemView({ item, pairs }: ItemPageData) {
   return (
     <>
       <ScrollTopOnArrival />
+      <DishView item={item.slug} category={item.category.slug} />
       <article className="grain relative overflow-hidden">
         <Smoke />
         <div
@@ -51,7 +54,7 @@ export function ItemView({ item, pairs }: ItemPageData) {
               <dl className="flex flex-wrap gap-x-8 gap-y-2">
                 <div className="grid">
                   <dt className="label text-ink-muted">
-                    {item.comboPrice !== null ? copy.menu.sandwich : copy.menu.regular}
+                    {item.comboPrice !== null ? baseLabel(item.name, true) : copy.menu.regular}
                   </dt>
                   <dd className="font-display text-display-2">
                     <Price price={item.price} dealPrice={item.dealPrice} />

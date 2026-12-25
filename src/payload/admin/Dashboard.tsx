@@ -184,6 +184,12 @@ export async function Dashboard({ payload, user }: AdminViewServerProps) {
           Quick actions
         </h2>
         <ul className="ab-dash__actions">
+          <Action
+            href={ADMIN + '/analytics'}
+            icon="chart"
+            title="Website analytics"
+            hint="See traffic, popular dishes, clicks and paid pickup orders."
+          />
           {online ? (
             <Action
               href={WEB_ORDERS}
@@ -373,6 +379,7 @@ function Item({
 }
 
 const ICONS = {
+  chart: 'M3 4v17h18M7 17v-6m5 6V4m5 13V8',
   tag: 'M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9Zm5-4.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z',
   eyeOff:
     'M3 3l18 18M10.6 5.1A9.7 9.7 0 0 1 12 5c5 0 9 5 9 7a9 9 0 0 1-2.3 3.3M6.3 6.3C4.2 7.8 3 10 3 12c0 2 4 7 9 7a9 9 0 0 0 4.3-1.1M9.9 9.9a3 3 0 0 0 4.2 4.2',

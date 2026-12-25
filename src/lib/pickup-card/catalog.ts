@@ -180,13 +180,47 @@ async function resolveByName(
   })
 }
 
-// Sold as they are: no side or sauce to choose.
-const PLAIN = new Set(['drinks', 'something-sweet', 'sides-worth-sharing', 'add-ons'])
+// A combo always includes the drink. Only the fry size changes the price.
+// Preview must never add choices to the connected Clover inventory.
+function previewGroups(item: MenuItemVM, combo: boolean, saucePrice?: number | null): CardModifierGroup[] {
+  const groups: CardModifierGroup[] = []
+  const platter = item.category.slug === 'from-the-charcoal'
+  if (combo || platter) {
+    groups.push({
+      id: 'demo-side',
+      name: combo ? 'Fries with a 20 oz fountain drink' : 'Side',
+      min: 1,
+      max: 1,
+      modifiers: combo
+        ? [
+            { id: 'demo-side-fries', name: 'Small fries + 20 oz fountain drink', priceCents: 0 },
+            { id: 'demo-large-fries', name: 'Large fries + 20 oz fountain drink', priceCents: 100 },
+          ]
+        : [
+            { id: 'demo-side-fries', name: 'Fries', priceCents: 0 },
+            { id: 'demo-side-salad', name: 'Salad', priceCents: 0 },
+            { id: 'demo-side-rice', name: 'Rice', priceCents: 0 },
+          ],
+    })
+  }
+  if (saucePrice != null && (combo || platter || item.comboPrice != null)) {
+    groups.push({
+      id: 'demo-extras',
+      name: 'Extras',
+      min: 0,
+      max: null,
+      modifiers: [{ id: 'demo-extra-sauce', name: 'Extra sauce', priceCents: Math.round(saucePrice * 100) }],
+    })
+  }
+  return groups
+}
 
-/** Preview: site prices, a required side and an optional sauce on the dishes that take them, no network. */
-function previewOption(item: MenuItemVM, label: string, id: string, index: number): CardOption {
+function previewOption(
+  item: MenuItemVM, label: string, id: string, index: number, saucePrice?: number | null,
+): CardOption {
+  const combo = /combo/i.test(label)
   const dollars =
-    /combo/i.test(label) && item.comboPrice !== null
+    combo && item.comboPrice !== null
       ? item.comboPrice
       : index === 0 && item.price !== null
         ? item.price
@@ -194,28 +228,10 @@ function previewOption(item: MenuItemVM, label: string, id: string, index: numbe
   return {
     id,
     label,
-    name: /combo/i.test(label) ? item.name + ' Combo' : item.name,
+    name: combo ? item.name + ' Combo' : item.name,
     priceCents: Math.round(dollars * 100),
     available: true,
-    groups: PLAIN.has(item.category.slug) ? [] : [
-      {
-        id: 'demo-side',
-        name: 'Side',
-        min: 1,
-        max: 1,
-        modifiers: [
-          { id: 'demo-side-fries', name: 'Fries', priceCents: 0 },
-          { id: 'demo-side-salad', name: 'Salad', priceCents: 100 },
-        ],
-      },
-      {
-        id: 'demo-extras',
-        name: 'Extras',
-        min: 0,
-        max: null,
-        modifiers: [{ id: 'demo-extra-sauce', name: 'Extra sauce', priceCents: 75 }],
-      },
-    ],
+    groups: previewGroups(item, combo, saucePrice),
   }
 }
 
@@ -234,7 +250,7 @@ export async function loadCardProducts(
     const options = link.options.flatMap(({ label, cloverItemId }, index) => {
       const option = cloverOptions
         ? cloverOptions.get(link.slug + '|' + cloverItemId)
-        : previewOption(item, label, cloverItemId, index)
+        : previewOption(item, label, cloverItemId, index, bySlug.get('extra-sauce')?.price)
       return option ? [option] : []
     })
     return options.length

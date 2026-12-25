@@ -63,6 +63,17 @@ describe('dish view model in preview mode', () => {
     expect(toMenuItem(unlinked, ctx)?.pickup).toEqual(first)
   })
 
+  it('exposes the advertised combo on a linked burger only in demo mode', () => {
+    const burger = { ...doc, name: 'Smashed Burger', slug: 'smashed-burger',
+      pickupOptions: [{ label: 'Regular', cloverItemId: 'BURGER' }] }
+    expect(toMenuItem(burger, ctx)?.pickup?.options).toEqual([
+      { label: 'Burger', cloverItemId: 'BURGER' },
+      { label: 'Combo', cloverItemId: expect.stringMatching(/^DEMO/) },
+    ])
+    expect(toMenuItem(burger, { ...ctx, demo: false })?.pickup?.options).toEqual(burger.pickupOptions)
+    expect(toMenuItem(doc, ctx)?.pickup?.options).toHaveLength(2)
+  })
+
   it('offers a dish without a combo in its sizes', () => {
     const sized = { ...unlinked, comboPrice: null, sizes: [{ label: 'Family', price: 30 }] } as unknown as MenuItem
     expect(toMenuItem(sized, ctx)?.pickup?.options.map((o) => o.label)).toEqual(['Regular', 'Family'])

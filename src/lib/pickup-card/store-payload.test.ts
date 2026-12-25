@@ -36,6 +36,21 @@ describe.skipIf(!enabled)('payload checkout store', () => {
     await payload?.destroy()
   })
 
+  it('leases an eligible order to just one concurrent recovery worker', async () => {
+    const { sql } = await import('@payloadcms/db-postgres')
+    const { leaseOrders } = await import('./reconcile-web-orders')
+    const merchant = 'test' + randomUUID().replaceAll('-', '')
+    const id = merchant + ':' + randomUUID()
+    try {
+      await store.summarize(id, { status: 'pending', printStatus: 'not-requested', totalCents: 100 })
+      await payload.db.drizzle.execute(sql`UPDATE web_orders SET created_at = now() - interval '2 minutes' WHERE attempt_id = ${id}`)
+      const leases = await Promise.all([leaseOrders(payload,merchant), leaseOrders(payload,merchant)])
+      expect(leases.flat()).toEqual([id])
+    } finally {
+      await payload.delete({ collection:'web-orders', overrideAccess:true, where:{attemptId:{equals:id}} })
+    }
+  })
+
   it('claims a step once', async () => {
     const id = attempt()
     expect(await store.claim(id, 'order', 'A')).toBe(true)
@@ -105,4 +120,13 @@ describe('payload checkout store, duplicate keys', () => {
     } as unknown as Payload
     await expect(payloadStore(payload).claim('test:x', 'alerted', true)).rejects.toThrow()
   })
+})
+
+it('fails closed if the initial checkout cannot be queued for recovery', async () => {
+  const payload = {
+    update: async () => { throw new Error('Database unavailable') },
+  } as unknown as Payload
+  await expect(payloadStore(payload).summarize('test:initial', {
+    status: 'pending', printStatus: 'not-requested', totalCents: 1080,
+  })).rejects.toThrow('Database unavailable')
 })

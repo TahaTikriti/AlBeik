@@ -20,6 +20,22 @@ export const WebOrders: CollectionConfig = {
   defaultSort: '-createdAt',
   endpoints: [
     {
+      path: '/:id/acknowledge-ticket',
+      method: 'post',
+      handler: async (req) => {
+        const { acknowledgeKitchenAlert } = await import('@/lib/pickup-card/kitchen-alerts')
+        return acknowledgeKitchenAlert(req)
+      },
+    },
+    {
+      path: '/:id/resolve-unpaid',
+      method: 'post',
+      handler: async (req) => {
+        const { resolveUnpaid } = await import('@/lib/pickup-card/resolve-unpaid')
+        return resolveUnpaid(req)
+      },
+    },
+    {
       path: '/:id/kitchen-ticket',
       method: 'get',
       handler: async (req) => {
@@ -72,6 +88,11 @@ export const WebOrders: CollectionConfig = {
         { label: 'Not sent', value: 'not-requested' },
       ],
     },
+    { name: 'cleanupPending', type: 'checkbox', label: 'Check unpaid order in Clover' },
+    { name: 'recoveryAfter', type: 'date', index: true, admin: { hidden: true } },
+    { name: 'kitchenAcknowledgedAt', type: 'date', admin: { readOnly: true } },
+    { name: 'alertDeliveredAt', type: 'date', admin: { hidden: true } },
+    { name: 'alertAfter', type: 'date', admin: { hidden: true } },
     { name: 'pickupName', label: 'Name', type: 'text' },
     { name: 'phone', type: 'text' },
     { name: 'email', type: 'email' },

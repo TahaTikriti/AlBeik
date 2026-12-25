@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 
+import { trackOutcome } from '@/lib/analytics'
 import type { CardReceipt } from '@/lib/pickup-card/types'
 import { copy } from '@/theme/copy'
 
@@ -48,15 +49,18 @@ export function PickupWaiting({ timeZone, place }: { timeZone: string; place: Pi
         const receipt = await postCheckout<CardReceipt>('/status', { attemptId, ...(abandon ? { abandon } : {}) })
         if (cancelled) return
         setStatus({ kind: 'receipt', receipt })
+        if (receipt.status === 'review' || receipt.status === 'declined') {
+          trackOutcome(receipt.status, attemptId)
+        }
         if (receipt.status !== 'pending') {
-          attempts.settle()
+          attempts.settle(attemptId, receipt.status)
           setPolling(false)
           return
         }
       } catch (error) {
         if (cancelled) return
         if ((error as CheckoutError).code === 'not_submitted') {
-          attempts.settle()
+          attempts.settle(attemptId, 'not_submitted')
           setStatus({ kind: 'stopped', message: (error as Error).message })
           setPolling(false)
           return
@@ -174,7 +178,7 @@ export function PickupWaiting({ timeZone, place }: { timeZone: string; place: Pi
       ) : null}
 
       <div className="flex flex-wrap gap-3">
-        {pending && !polling ? (
+        {(pending || receipt?.status === 'review') && !polling ? (
           <button
             type="button"
             className="btn btn-red"

@@ -25,8 +25,52 @@ describe('attempts.begin', () => {
     expect(first).toMatch(/^[0-9a-f-]{36}$/)
     expect(attempts.begin()).toBeNull()
     expect(attempts.last()).toBe(first)
-    attempts.settle()
+    attempts.settle(first!, 'paid')
     expect(attempts.begin()).not.toBe(first)
+  })
+})
+
+describe('attempts.settle', () => {
+  it.each(['pending', 'review'] as const)('keeps a %s charge locked across reloads', async (status) => {
+    fakeSession()
+    const id = attempts.begin()!
+    attempts.settle(id, status)
+    vi.resetModules()
+    const { attempts: reloaded } = await import('./checkoutClient')
+    expect(reloaded.pending()).toBe(id)
+    expect(reloaded.begin()).toBeNull()
+    expect(reloaded.last()).toBe(id)
+  })
+
+  it.each(['paid', 'declined', 'not_submitted'] as const)(
+    'releases only the matching attempt after %s',
+    (status) => {
+      fakeSession()
+      const id = attempts.begin()!
+      attempts.settle(id, 'review')
+      attempts.settle(id, status)
+      expect(attempts.pending()).toBeNull()
+      expect(attempts.last()).toBe(id)
+      const next = attempts.begin()
+      expect(next).toBeTruthy()
+      expect(next).not.toBe(id)
+      attempts.settle(id, status)
+      expect(attempts.pending()).toBe(next)
+      expect(attempts.begin()).toBeNull()
+    },
+  )
+
+  it('does not persist a pending checkout when storage is full', () => {
+    fakeSession()
+    const set = sessionStorage.setItem
+    let writes = 0
+    sessionStorage.setItem = (key, value) => {
+      if (++writes === 2) throw new Error('Quota exceeded')
+      set(key, value)
+    }
+    expect(attempts.begin()).toBeNull()
+    expect(attempts.pending()).toBeNull()
+    expect(attempts.begin()).toBeTruthy()
   })
 })
 

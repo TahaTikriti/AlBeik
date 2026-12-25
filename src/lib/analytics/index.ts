@@ -23,6 +23,14 @@ export type ContactPlacement =
  * "store" for the site-wide order CTA.
  */
 export type AnalyticsEvents = {
+  dish_view: { item: string; category: string; placement: 'item' | 'picker' }
+  add_to_bag: { item: string; combo: 'yes' | 'no' }
+  bag_remove: { item: string }
+  checkout_started: { mode: 'preview' | 'clover' }
+  quote_failed: { reason: 'unavailable' | 'closed' | 'other' }
+  payment_submitted: { mode: 'preview' | 'clover' }
+  payment_review: { mode: 'pickup' }
+  payment_declined: { mode: 'pickup' }
   order_sheet_open: { item: string; placement: Placement; mode: OrderMode }
   order_click: {
     item: string
@@ -37,22 +45,42 @@ export type AnalyticsEvents = {
   email_click: { placement: ContactPlacement }
 }
 
-type UmamiWindow = {
-  umami?: { track: (event: string, data?: Record<string, string>) => void }
+type Tracker = { track: (event: string, data: Record<string, string>) => void | Promise<unknown> }
+type Event = { name: string; data: Record<string, string> }
+const pending: Event[] = []
+
+// Never await analytics from an order flow, including when a blocker rejects fetch.
+export function flushEvents() {
+  try {
+    const tracker = (window as { umami?: Tracker }).umami
+    if (!tracker) return
+    for (const { name, data } of pending.splice(0)) {
+      void Promise.resolve(tracker.track(name, data)).catch(() => {})
+    }
+  } catch {
+    // A blocked or broken tracker cannot interrupt checkout.
+  }
 }
 
-/**
- * Sends a custom event to Umami (with `trackOnClick`, the only vendor-specific
- * code in the app).
- * A no-op on the server, before the script loads, or when it is blocked;
- * analytics must never get in the way of an order click.
- */
 export function track<E extends keyof AnalyticsEvents>(event: E, props: AnalyticsEvents[E]) {
-  if (typeof window === 'undefined') return
+  if (typeof window === 'undefined' || !process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID) return
+  if ('item' in props && !/^[a-z0-9-]{1,100}$/.test(props.item)) return
+  if (pending.length >= 30) pending.shift()
+  pending.push({ name: event, data: props })
+  flushEvents()
+}
+
+// Only the last local attempt is needed for reload and poll deduplication.
+// The key and attempt ID are never included in the analytics payload.
+export function trackOutcome(status: 'declined' | 'review', attemptId: string) {
   try {
-    ;(window as UmamiWindow).umami?.track(event, props)
+    if (!process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID) return
+    const key = 'albeik.analytics.' + status
+    if (sessionStorage.getItem(key) === attemptId) return
+    sessionStorage.setItem(key, attemptId)
+    track(status === 'declined' ? 'payment_declined' : 'payment_review', { mode: 'pickup' })
   } catch {
-    // Swallowed on purpose: see above.
+    // Without session storage we cannot deduplicate a reload.
   }
 }
 

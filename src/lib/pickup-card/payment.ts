@@ -24,14 +24,15 @@ type Input = {
   source: string
   fingerprint: string
   clientIp: string
+  reserve?: () => Promise<boolean>
   /** The Clover order's note for the kitchen: name, phone, ready time. */
   note?: string
   /** Shown in the admin's Web orders list; the email also goes on Clover's receipt. */
   details?: Pick<WebOrderSummary, 'phone' | 'email' | 'readyAt' | 'ipHash'>
 }
 type Prepared = { orderCart: Record<string, unknown>; quote: CardQuote }
-/** Told once about each paid order (the email alert). Must not throw or block. */
-export type Notify = (order: WebOrderSummary) => void
+/** Optional callback. The durable kitchen escalation is handled separately by the worker. */
+export type Notify = (order: WebOrderSummary) => void | Promise<void>
 type BeforePayError = { message: string; status: number }
 
 /** Longer than any pay request can run: past this, an unsettled attempt is closed. */
@@ -43,17 +44,34 @@ const notCharged: Record<'refused' | 'lost' | 'abandoned', BeforePayError> = {
   abandoned: { message: "This order didn't reach us. You were not charged.", status: 409 },
 }
 
-/** Best effort: an unpaid Clover order left open could be cooked by mistake. */
-async function cancelUnpaid(config: CardConfig, orderId: string) {
+// The original attempt and a recovery worker may race. One DELETE attempt
+// per minute, always behind a fresh unpaid check, until cleanup is confirmed.
+async function cancelUnpaid(config: CardConfig, store: CheckoutStore, id: string, orderId: string, status: 'declined' | 'stopped') {
   if (config.mode !== 'clover') return
-  await cancelOrder(config, orderId).catch((error: unknown) =>
-    console.error('[pickup] Could not cancel unpaid Clover order', orderId, error),
-  )
+  const summary = { status, printStatus: 'not-requested', cloverOrderId: orderId } as const
+  if (!(await store.read(id, 'cancelled'))) {
+    await store.summarize(id, { ...summary, cleanupPending: true })
+    if (!(await store.claim(id, 'cleanup-' + Math.floor(Date.now() / 60000), true))) return
+    try {
+      await cancelOrder(config, orderId)
+      await store.claim(id, 'cancelled', true)
+    } catch (error) {
+      // Clover can miss an order it has only just created, but not minutes later: then staff deleted it.
+      const attempt = await store.read<Attempt>(id, 'attempt')
+      const old = attempt?.startedAt && Date.now() - Date.parse(attempt.startedAt) > SETTLE_DEADLINE_MS
+      if (!(old && error instanceof CloverHttpError && error.status === 404)) {
+        console.warn('[pickup] Unpaid order cleanup needs another check')
+        return
+      }
+      await store.claim(id, 'cancelled', true)
+    }
+  }
+  await store.summarize(id, { ...summary, cleanupPending: false })
 }
 
 async function stop(store: CheckoutStore, id: string, reason: BeforePayError, cloverOrderId?: string) {
   await store.claim(id, 'stopped', reason)
-  await store.summarize(id, { status: 'stopped', printStatus: 'not-requested', ...(cloverOrderId ? { cloverOrderId } : {}) })
+  await store.summarize(id, { status: 'stopped', printStatus: 'not-requested', ...(cloverOrderId ? { cloverOrderId, cleanupPending: true } : {}) })
 }
 
 /** Preview and each merchant keep separate attempts. */
@@ -91,7 +109,12 @@ async function receipt(
       store.read<boolean>(id, 'print-started'),
       store.read<boolean>(id, 'needs-review'),
     ])
-  if (stopped) throw new CardError(stopped.message, stopped.status, 'not_submitted')
+  if (persistRecovery && orderId && (stopped || declined) && !paid)
+    await cancelUnpaid(config, store, id, orderId, stopped ? 'stopped' : 'declined')
+  if (stopped && !paid) {
+    if (!orderId && persistRecovery) await store.summarize(id, { status:'stopped', printStatus:'not-requested' })
+    throw new CardError(stopped.message, stopped.status, 'not_submitted')
+  }
   let verified = Boolean(paid)
   if (!verified && !declined && payStarted && orderId && config.mode === 'clover') {
     // Recover an ambiguous charge via a read, including after a server restart.
@@ -108,9 +131,14 @@ async function receipt(
     // Clover never confirmed the charge either way: a person has to look.
     if (persistRecovery) await store.claim(id, 'needs-review', true)
     inReview = true
-  } else if (expired) {
-    // The server stopped before asking Clover to charge.
-    if (persistRecovery) await stop(store, id, notCharged.lost, orderId ?? undefined)
+  } else if (expired && persistRecovery) {
+    // A unique journal row fences cancellation against a slow submitter.
+    // If payment won since the initial read, do not declare a failure.
+    if (!(await store.claim(id, 'pay-started', false)) && (await store.read(id, 'pay-started')) !== false)
+      return receipt(config, store, id, attempt, true)
+    const orphan = await store.read<string>(id, 'order')
+    await stop(store, id, notCharged.lost, orphan ?? undefined)
+    if (orphan) await cancelUnpaid(config, store, id, orphan, 'stopped')
     throw new CardError(notCharged.lost.message, notCharged.lost.status, 'not_submitted')
   }
   const reference = id.slice(id.indexOf(':') + 1, id.indexOf(':') + 9).toUpperCase()
@@ -182,15 +210,23 @@ async function finish(
   return announce(store, id, await settle(config, store, id, attempt), notify)
 }
 
-/** Tell `notify` about a paid order, once per attempt across every process. */
+// Record delivery after the callback succeeds. If delivery fails, a later
+// reconcile can retry with the same Clover order ID for deduplication.
 async function announce(store: CheckoutStore, id: string, result: CardReceipt, notify?: Notify) {
-  if (notify && result.status === 'paid' && (await store.claim(id, 'alerted', true))) {
+  if (!notify || result.status !== 'paid') return result
+  try {
+    if (await store.read(id, 'alerted')) return result
+    if (!(await store.claim(id, 'alert-attempt-' + Math.floor(Date.now() / 60000), true))) return result
     const order = await store.read<WebOrderSummary>(id, 'details')
-    try {
-      notify({ ...order, status: 'paid', printStatus: result.printStatus === 'simulated' ? 'requested' : result.printStatus, cloverOrderId: result.orderId })
-    } catch (error) {
-      console.error('[pickup] Order alert failed', error)
-    }
+    await notify({
+      ...order,
+      status: 'paid',
+      printStatus: result.printStatus === 'simulated' ? 'requested' : result.printStatus,
+      cloverOrderId: result.orderId,
+    })
+    await store.claim(id, 'alerted', true)
+  } catch {
+    console.warn('[pickup] Order alert delivery failed')
   }
   return result
 }
@@ -275,6 +311,14 @@ export async function submitCardPayment(
   // Kept with the attempt so a later status check can still announce the order.
   await store.claim(id, 'details', details)
   await store.summarize(id, details)
+  if (input.reserve && !(await input.reserve())) {
+    const reason = {
+      message: 'A matching payment is still being checked. Please check your first order or call the restaurant before paying again.',
+      status: 409,
+    }
+    await stop(store, id, reason)
+    throw new CardError(reason.message, reason.status, 'not_submitted')
+  }
 
   let orderId: string
   try {
@@ -321,7 +365,7 @@ export async function submitCardPayment(
   if (matched === null) {
     // Nothing was charged yet: close the order so the shop never sees it as one to make.
     await stop(store, id, notCharged.lost, orderId)
-    await cancelUnpaid(config, orderId)
+    await cancelUnpaid(config, store, id, orderId, 'stopped')
     throw new CardError(notCharged.lost.message, notCharged.lost.status, 'not_submitted')
   }
   if (!matched) {
@@ -330,10 +374,17 @@ export async function submitCardPayment(
       status: 409,
     }
     await stop(store, id, stopped, orderId)
-    await cancelUnpaid(config, orderId)
+    await cancelUnpaid(config, store, id, orderId, 'stopped')
     throw new CardError(stopped.message, stopped.status, 'not_submitted')
   }
-  await store.claim(id, 'pay-started', true)
+  if (!(await store.claim(id, 'pay-started', true))) {
+    if ((await store.read(id, 'pay-started')) === false) {
+      await stop(store, id, notCharged.lost, orderId)
+      await cancelUnpaid(config, store, id, orderId, 'stopped')
+      throw new CardError(notCharged.lost.message, notCharged.lost.status, 'not_submitted')
+    }
+    return finish(config, store, id, attempt, notify)
+  }
   let chargeId: string | null = null
   try {
     const response = await payOrder(
@@ -358,7 +409,6 @@ export async function submitCardPayment(
       if (!chargeId) {
         if (declined) await store.claim(id, 'declined', true)
         else await stop(store, id, notCharged.refused, orderId)
-        await cancelUnpaid(config, orderId)
       }
     }
     // Any other error may have happened after charging. finish() reads the original order.

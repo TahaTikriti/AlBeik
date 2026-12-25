@@ -14,6 +14,8 @@ import {
   useState,
 } from 'react'
 
+import { track } from '@/lib/analytics'
+
 import type { AddItem } from './AddSheet'
 import { BAG_STORAGE_KEY, type BagAction, type BagLine, bagCount, bagReducer, bagSubtotal, restoreBag } from './bag'
 
@@ -74,13 +76,33 @@ export function BagProvider({
     const timer = setTimeout(() => setToast(null), 2400)
     return () => clearTimeout(timer)
   }, [toast])
+  type Change = { kind: 'add' | 'remove'; line: BagLine }
+  type State = { lines: BagLine[]; ready: boolean; change?: Change }
   const [state, dispatch] = useReducer(
-    (s: { lines: BagLine[]; ready: boolean }, action: BagAction | { type: 'restored'; lines: BagLine[] }) =>
-      action.type === 'restored'
-        ? { lines: action.lines, ready: true }
-        : { ...s, lines: bagReducer(s.lines, action) },
+    (s: State, action: BagAction | { type: 'restored'; lines: BagLine[] }): State => {
+      if (action.type === 'restored') return { lines: action.lines, ready: true }
+      const lines = bagReducer(s.lines, action)
+      if (action.type === 'add' && bagCount(lines) > bagCount(s.lines)) {
+        return { lines, ready: s.ready, change: { kind: 'add', line: action.line } }
+      }
+      if ((action.type === 'remove' || action.type === 'quantity') && lines.length < s.lines.length) {
+        return { lines, ready: s.ready, change: { kind: 'remove', line: s.lines[action.index]! } }
+      }
+      return { lines, ready: s.ready }
+    },
     { lines: [], ready: false },
   )
+  // Report committed customer actions, never storage sync, sold-out removals,
+  // automatic clears on payment, or rejected adds at the quantity limit.
+  useEffect(() => {
+    if (!state.change) return
+    const { kind, line } = state.change
+    if (kind === 'remove') track('bag_remove', { item: line.slug })
+    else track('add_to_bag', {
+      item: line.slug,
+      combo: /combo/i.test([line.label, ...line.modifierNames].join(' ')) ? 'yes' : 'no',
+    })
+  }, [state.change])
   const loaded = useRef(false)
 
   useEffect(() => {

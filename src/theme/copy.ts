@@ -154,7 +154,7 @@ export const copy = {
     retryQuote: 'Try again',
     reviewTitle: 'We need to check this order',
     reviewBody: (ref: string) =>
-      `No payment was taken. Please call us and mention reference ${ref} before ordering again.`,
+      `We couldn’t confirm your payment. Please call us and mention reference ${ref} before ordering again.`,
     stoppedTitle: 'Your order didn’t go through',
     missingTitle: 'No order to show',
     backToMenu: 'Back to the menu',
