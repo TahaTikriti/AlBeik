@@ -115,7 +115,17 @@ function pickupOptions(doc: MenuItem, ctx: ItemContext): MenuItemVM['pickup'] {
   const options = (doc.pickupOptions ?? []).flatMap(({ label, cloverItemId }) =>
     label?.trim() && cloverItemId ? [{ label: label.trim(), cloverItemId }] : [],
   )
-  if (!options.length && ctx.demo) return { options: demoOptions(doc) }
+  if (ctx.demo) {
+    if (!options.length) return { options: demoOptions(doc) }
+    // A linked Clover item can carry its combo as a modifier group.
+    // Preview never fetches that group, so use the advertised combo.
+    if (typeof doc.comboPrice === 'number' && !options.some((o) => /combo/i.test(o.label))) {
+      if (options.length === 1 && options[0]!.label === 'Regular') {
+        options[0]!.label = baseLabel(doc.name, true)
+      }
+      options.push({ label: 'Combo', cloverItemId: demoId(doc.slug, options.length) })
+    }
+  }
   return options.length ? { options } : null
 }
 

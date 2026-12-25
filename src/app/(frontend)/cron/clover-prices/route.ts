@@ -1,4 +1,4 @@
-import { timingSafeEqual } from 'node:crypto'
+import { authorized } from '@/lib/cron-auth'
 
 import { getPayloadClient } from '@/lib/data'
 import { liveShopConfig } from '@/lib/pickup-card/clover-prices'
@@ -12,15 +12,6 @@ export const maxDuration = 60
  * $CRON_SECRET`. It does what the admin's Link button does: links new dishes
  * to Clover by name, drops links to items gone from Clover, and updates prices.
  */
-function authorized(request: Request) {
-  const secret = process.env.CRON_SECRET?.trim()
-  const sent = request.headers.get('authorization') ?? ''
-  if (!secret) return false
-  const expected = Buffer.from('Bearer ' + secret)
-  const given = Buffer.from(sent)
-  return given.length === expected.length && timingSafeEqual(given, expected)
-}
-
 export async function GET(request: Request) {
   if (!authorized(request)) return new Response('Not found', { status: 404 })
   if (!process.env.DATABASE_URL) return Response.json({ skipped: 'No CMS database.' })

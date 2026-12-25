@@ -1,8 +1,10 @@
 'use client'
 
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
 
+import { track } from '@/lib/analytics'
 import type { ImageVM } from '@/lib/data/types'
 import type { CardModifierGroup, CardOption } from '@/lib/pickup-card/types'
 import { MAX_ITEM_QUANTITY } from '@/lib/pickup-card/types'
@@ -55,6 +57,14 @@ export default function AddSheet({ item, onClose }: Props) {
     dialog.current?.showModal()
     void loadProducts()
   }, [])
+
+  const pathname = usePathname()
+  const viewed = useRef(false)
+  useEffect(() => {
+    if (viewed.current || !product || pathname === '/menu/' + product.slug) return
+    viewed.current = true
+    track('dish_view', { item: product.slug, category: product.section ?? 'other', placement: 'picker' })
+  }, [product, pathname])
 
   const option: CardOption | null =
     product?.options.find((o) => o.id === optionId) ??

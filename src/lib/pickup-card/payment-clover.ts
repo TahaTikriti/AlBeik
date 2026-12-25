@@ -106,17 +106,23 @@ export async function orderMatches(
   const url = platform(config) + '/orders/' + encodeURIComponent(orderId)
   // Read one after the other, and again shortly if Clover's live system
   // doesn't return the order it has just created yet.
-  const order = await soon(() => request(url, config.restToken))
-  const items = await soon(() =>
-    request(url + '/line_items?expand=modifications&limit=1000', config.restToken),
-  )
   const expected = lineSignatures(cart.lineItems)
+  const order = await soon(async () => {
+    const data = await request(url, config.restToken)
+    if (!data.id || !data.orderType || data.total == null) throw new Error('Incomplete order')
+    return data
+  })
+  const items = await soon(async () => {
+    const data = await request(url + '/line_items?expand=modifications&limit=1000', config.restToken)
+    if (elements(data).length < expected.length) throw new Error('Incomplete order lines')
+    return lineSignatures(data)
+  })
   return (
     id(order) === orderId &&
     order.total === totalCents &&
     id(order.orderType) === config.orderTypeId &&
     expected.length > 0 &&
-    JSON.stringify(lineSignatures(items)) === JSON.stringify(expected)
+    JSON.stringify(items) === JSON.stringify(expected)
   )
 }
 
@@ -190,8 +196,20 @@ export async function readPayment(config: Sandbox, orderId: string, amount: numb
   return succeededCharge(charge, chargeId, orderId, amount) ? chargeId : null
 }
 
-/** Removes an unpaid order, so a declined attempt leaves nothing for the kitchen. */
+export async function assertUnpaidOrder(config: CloverConfig, orderId: string): Promise<void> {
+  const url = platform(config) + '/orders/' + encodeURIComponent(orderId)
+  // Recheck immediately before deleting. Never infer unpaid from a failed charge lookup.
+  const order = await request(url + '?expand=payments', config.restToken)
+  if (order.id !== orderId || order.paymentState !== 'OPEN' ||
+      id(order.orderType) !== config.orderTypeId ||
+      (!Array.isArray(order.payments) && !Array.isArray(record(order.payments).elements)) ||
+      elements(order.payments).length > 0)
+    throw new Error('Unpaid order not confirmed')
+}
+
+/** Removes only an order Clover still reports as unpaid. */
 export async function cancelOrder(config: Sandbox, orderId: string) {
+  await assertUnpaidOrder(config, orderId)
   const response = await fetch(platform(config) + '/orders/' + encodeURIComponent(orderId), {
     method: 'DELETE',
     headers: { Accept: 'application/json', Authorization: 'Bearer ' + config.restToken, 'User-Agent': userAgent },
@@ -224,4 +242,11 @@ export async function readKitchenTicket(config: CloverConfig, orderId: string) {
   if (lines.some((line) => record(line).printed === true))
     return 'Clover marks some items printed. Check the remaining items with the kitchen.'
   return 'Printing is unconfirmed. Check the kitchen before printing from Clover Orders.'
+}
+
+/** A failed read or an order without explicit payment information is ambiguous. */
+export async function assertNoCharge(config: CloverConfig, orderId: string) {
+  const order = await request(cloverUrls(config.env).ecommerce + encodeURIComponent(orderId), config.privateKey)
+  if (order.id !== orderId || order.amount_paid !== 0 || order.charge != null ||
+    !['created','unpaid','failed'].includes(String(order.status))) throw new Error('Charge status uncertain')
 }

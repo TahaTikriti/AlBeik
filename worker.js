@@ -3,7 +3,7 @@
 //   result is kept in Cloudflare's edge cache (on albeik.us; workers.dev
 //   addresses have no cache, so there every request resizes);
 // - a redirect from www.albeik.us to albeik.us;
-// - the morning cron (wrangler.jsonc `triggers`), which calls the same route
+// - minute-by-minute payment recovery and the morning cron (wrangler.jsonc `triggers`), which calls the same route
 //   as the admin's Link button: link new dishes to Clover and update prices.
 // See https://opennext.js.org/cloudflare/howtos/custom-worker
 // @ts-expect-error: generated at build time
@@ -47,13 +47,17 @@ const worker = {
     return site.fetch(request, env, ctx)
   },
 
-  /** @param {unknown} _event @param {Env} env @param {Ctx} ctx */
-  async scheduled(_event, env, ctx) {
-    const request = new Request(new URL('/cron/clover-prices', env.SERVER_URL), {
+  /** @param {{cron: string}} event @param {Env} env @param {Ctx} ctx */
+  async scheduled(event, env, ctx) {
+    const recovery = event.cron === '* * * * *'
+    const job = recovery ? 'pickup-recovery' : 'clover-prices'
+    const request = new Request(new URL('/cron/' + job, env.SERVER_URL), {
+      method: recovery ? 'POST' : 'GET',
       headers: { authorization: `Bearer ${env.CRON_SECRET}` },
     })
     const response = await site.fetch(request, env, ctx)
-    console.log('clover-prices', response.status, await response.text())
+    if (!response.ok) throw new Error(job + ' failed with status ' + response.status)
+    console.log(job, response.status, await response.text())
   },
 }
 

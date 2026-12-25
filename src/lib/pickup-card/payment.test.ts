@@ -38,7 +38,7 @@ const makeInput = () => ({
   clientIp: '127.0.0.1',
   attemptId: randomUUID(),
 })
-const order = { id: 'ORDER1', total: 1080, orderType: { id: 'PICKUP' } }
+const order = { id: 'ORDER1', payments: { elements: [] }, paymentState: 'OPEN', total: 1080, orderType: { id: 'PICKUP' } }
 const paid = {
   id: 'ORDER1',
   amount: 1080,
@@ -88,7 +88,7 @@ function mockClover(replace?: (path: string, init: RequestInit) => Response | un
       if (path.includes('/line_items?')) return json(lineItems)
       if (path.endsWith('/print_event')) return json(printEvent)
       if (path.endsWith('/pay') || path.startsWith('/v1/orders/')) return json(paid)
-      if (path.endsWith('/orders/ORDER1')) return json(order)
+      if (path.endsWith('/orders/ORDER1') || path.endsWith('/orders/ORDER1?expand=payments')) return json(order)
       if (path.startsWith('/v1/charges/')) return json(charge)
       throw new Error('Unexpected Clover request ' + path)
     }),
@@ -262,9 +262,9 @@ describe('pickup card payment', () => {
     expect(requests.filter((r) => r.path.endsWith('/pay'))).toHaveLength(1)
     expect(requests.filter((r) => r.path.endsWith('/print_event'))).toHaveLength(1)
   })
-  it('preserves a paid order when Clover rate-limits the print request', async () => {
+  it.each([429, 503])('preserves a paid order after print HTTP %i without duplicating it', async (status) => {
     const requests = mockClover((path) =>
-      path.endsWith('/print_event') ? json({}, 429) : undefined,
+      path.endsWith('/print_event') ? json({}, status) : undefined,
     )
     const input = makeInput()
     const receipt = await submitCardPayment(config, input, prepare)
@@ -498,4 +498,89 @@ describe('pickup card payment', () => {
     expect(await reconcileStoredPayment(config, store, 'M1:' + input.attemptId, notify)).toMatchObject({ status: 'paid' })
     expect(notify).toHaveBeenCalledTimes(1)
   })
+})
+
+describe('pickup interruptions', () => {
+  it('cancels a confirmed open order when the server stopped before pay', async () => {
+    const requests = mockClover((path) => {
+      if (path.startsWith('/v3/merchants/M1/orders/ORDER1')) return json({ ...order, paymentState: 'OPEN' })
+      if (path.startsWith('/v1/orders/')) return json({ id: 'ORDER1', amount_paid: 0 })
+    })
+    const id = randomUUID()
+    const key = 'M1:' + id
+    await store.claim(key, 'attempt', {
+      fingerprint: 'f',
+      totalCents: 1080,
+      startedAt: new Date(Date.now() - 360000).toISOString(),
+    })
+    await store.claim(key, 'order', 'ORDER1')
+    await expect(reconcileCardPayment(config, id)).rejects.toMatchObject({ code: 'not_submitted' })
+    expect(requests.filter((r) => r.method === 'DELETE').map((r) => r.path)).toEqual([
+      '/v3/merchants/M1/orders/ORDER1',
+    ])
+    expect(requests.some((r) => r.path.endsWith('/pay'))).toBe(false)
+  })
+
+  it('rechecks a temporarily empty item list before charging exactly once', async () => {
+    let reads = 0
+    const requests = mockClover((path) =>
+      path.includes('/line_items?') && ++reads === 1 ? json({ elements: [] }) : undefined,
+    )
+    await expect(submitCardPayment(config, makeInput(), prepare)).resolves.toMatchObject({ status: 'paid' })
+    expect(reads).toBe(2)
+    expect(requests.filter((r) => r.path.endsWith('/pay'))).toHaveLength(1)
+    expect(requests.some((r) => r.method === 'DELETE')).toBe(false)
+  })
+})
+
+describe('cancellation safety', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('fences a late submitter when recovery takes the expired order', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    const input = makeInput()
+    const claim = store.claim
+    let delayed = false
+    store.claim = async (id, step, value) => {
+      if (step === 'pay-started' && value === true && !delayed) {
+        delayed = true
+        vi.setSystemTime(Date.now() + 360000)
+        await expect(reconcileCardPayment(config, input.attemptId)).rejects.toMatchObject({code: 'not_submitted'})
+      }
+      return claim(id, step, value)
+    }
+    const calls = mockClover()
+    await expect(submitCardPayment(config, input, prepare)).rejects.toMatchObject({code: 'not_submitted'})
+    expect(calls.filter(r => r.method === 'DELETE')).toHaveLength(1)
+    expect(calls.some(r => r.path.endsWith('/pay'))).toBe(false)
+  })
+
+  it.each(['PAID', 'PARTIALLY_PAID', undefined])('never deletes an orphan in state %s', async paymentState => {
+    const calls = mockClover(() => json({...order, paymentState}))
+    const id = randomUUID()
+    const key = 'M1:' + id
+    await store.claim(key, 'attempt', {fingerprint:'f', totalCents:1080, startedAt:new Date(0).toISOString()})
+    await store.claim(key,'order','ORDER1')
+    await expect(reconcileCardPayment(config,id)).rejects.toMatchObject({code:'not_submitted'})
+    expect(calls.some(r=>r.method==='DELETE')).toBe(false)
+    expect(store.summaries.get(key)?.cleanupPending).toBe(true)
+  })
+})
+
+it('records optional alert delivery only on success, keeping the original print request', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  try {
+    const calls = mockClover()
+    const input = makeInput()
+    const notify = vi.fn().mockRejectedValueOnce(new Error('Offline')).mockResolvedValue(undefined)
+    await submit(config, store, input, prepare, notify)
+    expect(await store.read('M1:' + input.attemptId, 'alerted')).toBeNull()
+    vi.setSystemTime(Date.now() + 61000)
+    await reconcile(config, store, input.attemptId, notify)
+    await reconcile(config, store, input.attemptId, notify)
+    expect(notify).toHaveBeenCalledTimes(2)
+    expect(calls.filter((call) => call.path.endsWith('/print_event'))).toHaveLength(1)
+  } finally {
+    vi.useRealTimers()
+  }
 })

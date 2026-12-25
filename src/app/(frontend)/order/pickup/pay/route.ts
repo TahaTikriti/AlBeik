@@ -11,6 +11,7 @@ import {
   readPayment,
 } from '@/lib/pickup-card/checkout'
 import { hashIp, takeSlot } from '@/lib/pickup-card/limits'
+import { reserveCheckout } from '@/lib/pickup-card/reserve-checkout'
 import { submitCardPayment } from '@/lib/pickup-card/payment'
 import { CardError } from '@/lib/pickup-card/types'
 
@@ -46,6 +47,9 @@ export async function POST(request: Request) {
       store,
       {
         ...input,
+        reserve: config.mode === 'clover'
+          ? () => reserveCheckout(store, config.merchantId, input.phone, String(body.quoteId), input.attemptId)
+          : undefined,
         note: `Pickup for ${input.pickupName} · ${displayPhone(input.phone)} · ASAP, ready ~${when}`,
         details: { phone: input.phone, email: input.email, readyAt: readyAt.toISOString(), ipHash },
       },

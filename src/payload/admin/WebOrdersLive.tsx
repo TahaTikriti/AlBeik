@@ -7,6 +7,7 @@ import { startOfDay } from '@/lib/hours'
 type Line = { name: string; quantity: number }
 type WebOrder = {
   id: number
+  attemptId: string
   createdAt: string
   status: 'pending' | 'paid' | 'declined' | 'review' | 'stopped'
   printStatus?: 'requested' | 'unconfirmed' | 'not-requested'
@@ -16,6 +17,8 @@ type WebOrder = {
   lines?: Line[] | null
   readyAt?: string | null
   cloverOrderId?: string | null
+  kitchenAcknowledgedAt?: string | null
+  cleanupPending?: boolean | null
 }
 
 const POLL_MS = 15_000
@@ -33,10 +36,53 @@ function phoneLabel(e164: string) {
   return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : e164
 }
 
+function ReviewPayment({ order }: { order: WebOrder }) {
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  async function resolve() {
+    if (!window.confirm('Have you checked Clover and confirmed there is no charge or pending authorization? This lets the customer try paying again.')) return
+    setBusy(true)
+    try {
+      const response = await fetch(`/api/web-orders/${order.id}/resolve-unpaid`, {
+        method: 'POST',
+        headers: { 'X-Review-Action': 'confirm-unpaid' },
+      })
+      setMessage((await response.json()).message)
+    } catch {
+      setMessage('Could not confirm. Refresh and check Clover again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return <div className="ab-orders__note">
+    Check the original payment in Clover before preparing the order or collecting payment again.
+    <div>{order.cloverOrderId ? 'Clover order ' + order.cloverOrderId : 'Reference ' + order.attemptId.split(':').pop()?.slice(0,8).toUpperCase()}</div>
+    <button type="button" onClick={resolve} disabled={busy}>I verified no payment was taken</button>
+    {message && <p role="status">{message}</p>}
+  </div>
+}
+
 function KitchenTicket({ order }: { order: WebOrder }) {
   const [checking, setChecking] = useState(false)
   const [message, setMessage] = useState('')
   if (order.cloverOrderId?.startsWith('TEST-')) return <span>Simulated kitchen ticket</span>
+
+  async function acknowledge() {
+    if (!window.confirm('Has the kitchen confirmed receipt of this order?')) return
+    setChecking(true)
+    try {
+      const response = await fetch(`/api/web-orders/${order.id}/acknowledge-ticket`, {
+        method: 'POST',
+        headers: { 'X-Kitchen-Action': 'confirm-received' },
+      })
+      if (!response.ok) throw new Error()
+      setMessage('Kitchen receipt recorded.')
+    } catch {
+      setMessage('Could not record receipt. Refresh and check again.')
+    } finally {
+      setChecking(false)
+    }
+  }
 
   async function check() {
     setChecking(true)
@@ -61,6 +107,12 @@ function KitchenTicket({ order }: { order: WebOrder }) {
           </button>
         </>
       )}
+      {order.printStatus === 'unconfirmed' && (order.kitchenAcknowledgedAt
+        ? <span>Kitchen receipt confirmed by staff</span>
+        : <div className="ab-dash__alert" role="alert">
+            Check with the kitchen before reprinting in Clover.
+            <button type="button" disabled={checking} onClick={acknowledge}>Kitchen received order</button>
+          </div>)}
       {message && <div role="status">{message}</div>}
     </div>
   )
@@ -101,7 +153,12 @@ export function WebOrdersLive({ timeZone }: { timeZone: string }) {
   const load = useCallback(async () => {
     const since = startOfDay(timeZone).toISOString()
     const query = new URLSearchParams({
-      'where[createdAt][greater_than_equal]': since,
+      'where[or][0][createdAt][greater_than_equal]': since,
+      'where[or][1][and][0][status][equals]': 'paid',
+      'where[or][1][and][1][printStatus][equals]': 'unconfirmed',
+      'where[or][1][and][2][kitchenAcknowledgedAt][exists]': 'false',
+      'where[or][2][cleanupPending][equals]': 'true',
+      'where[or][3][status][equals]': 'review',
       sort: '-createdAt',
       depth: '0',
       limit: '200',
@@ -109,9 +166,17 @@ export function WebOrdersLive({ timeZone }: { timeZone: string }) {
     try {
       // Settle any order still waiting on Clover first; a failure here only delays that.
       await fetch('/api/web-orders/reconcile', { method: 'POST', credentials: 'include' }).catch(() => null)
-      const response = await fetch('/api/web-orders?' + query, { credentials: 'include', cache: 'no-store' })
-      if (!response.ok) throw new Error(String(response.status))
-      const { docs } = (await response.json()) as { docs: WebOrder[] }
+      const all = new Map<number, WebOrder>()
+      let page = 1
+      for (;;) {
+        query.set('page', String(page++))
+        const response = await fetch('/api/web-orders?' + query, { credentials: 'include', cache: 'no-store' })
+        if (!response.ok) throw new Error(String(response.status))
+        const batch = (await response.json()) as { docs: WebOrder[]; hasNextPage: boolean }
+        for (const order of batch.docs) all.set(order.id, order)
+        if (!batch.hasNextPage) break
+      }
+      const docs = [...all.values()]
       const paid = docs.filter((o) => o.status === 'paid').map((o) => o.id)
       if (seen.current) {
         const arrived = paid.filter((id) => !seen.current!.has(id))
@@ -125,7 +190,8 @@ export function WebOrdersLive({ timeZone }: { timeZone: string }) {
         }
       }
       seen.current = new Set([...(seen.current ?? []), ...paid])
-      setOrders(docs)
+      const urgent = (o: WebOrder) => o.status === 'paid' && o.printStatus === 'unconfirmed' && !o.kitchenAcknowledgedAt
+      setOrders(docs.sort((a,b) => Number(urgent(b)) - Number(urgent(a))))
       setError(false)
       setCheckedAt(new Date())
     } catch {
@@ -155,7 +221,8 @@ export function WebOrdersLive({ timeZone }: { timeZone: string }) {
 
   const time = (iso: string) =>
     new Date(iso).toLocaleTimeString('en-US', { timeZone, hour: 'numeric', minute: '2-digit' })
-  const paid = (orders ?? []).filter((o) => o.status === 'paid')
+  const today = startOfDay(timeZone).toISOString()
+  const paid = (orders ?? []).filter((o) => o.status === 'paid' && o.createdAt >= today)
   const total = paid.reduce((sum, o) => sum + (o.totalCents ?? 0), 0)
 
   return (
@@ -191,7 +258,7 @@ export function WebOrdersLive({ timeZone }: { timeZone: string }) {
               className={`ab-orders__row is-${order.status}${fresh.has(order.id) ? ' is-new' : ''}`}
             >
               <div className="ab-orders__when">
-                <strong>{time(order.createdAt)}</strong>
+                <strong>{order.createdAt < today && new Date(order.createdAt).toLocaleDateString('en-US', {timeZone}) + ' '}{time(order.createdAt)}</strong>
                 {order.readyAt && order.status === 'paid' ? <span>ready {time(order.readyAt)}</span> : null}
               </div>
               <div className="ab-orders__who">
@@ -208,10 +275,11 @@ export function WebOrdersLive({ timeZone }: { timeZone: string }) {
               <div className="ab-orders__money">
                 <strong>{order.totalCents != null ? money.format(order.totalCents / 100) : '—'}</strong>
                 <span className="ab-orders__status">{STATUS[order.status]}</span>
+                {order.cleanupPending && <div role="alert">Check unpaid order {order.cloverOrderId} in Clover before preparing.</div>}
                 {order.status === 'paid' && <KitchenTicket order={order} />}
               </div>
               {order.status === 'review' ? (
-                <p className="ab-orders__note">Check the original payment in Clover before preparing the order or collecting payment again.</p>
+                <ReviewPayment order={order} />
               ) : null}
             </li>
           ))}

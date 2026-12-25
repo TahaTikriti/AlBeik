@@ -7,6 +7,7 @@ import type { ReactNode } from 'react'
 import { PreviewBanner } from '@/components/shell/PreviewBanner'
 import { SiteShell } from '@/components/shell/SiteShell'
 import { UmamiScript } from '@/lib/analytics/UmamiScript'
+import { environmentBadge } from '@/lib/environment'
 import { getSite } from '@/lib/data'
 import { LivePreviewListener } from '@/lib/preview/LivePreviewListener'
 import { restaurantJsonLd } from '@/lib/seo'
@@ -45,7 +46,9 @@ export default async function FrontendLayout({ children }: { children: ReactNode
         ) : null}
         <SiteShell site={site}>{children}</SiteShell>
         <JsonLd data={restaurantJsonLd(site)} />
-        <UmamiScript />
+        {!isDraft ? (
+          <UmamiScript tag={environmentBadge(site.pickup.mode)?.tone ?? (site.pickup.mode ? 'live' : 'off')} />
+        ) : null}
       </body>
     </html>
   )

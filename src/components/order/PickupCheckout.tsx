@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 
+import { track, trackOutcome } from '@/lib/analytics'
 import type { CardClient, CardQuote, CardReceipt } from '@/lib/pickup-card/types'
 import { formatPrice } from '@/lib/text'
 import { copy } from '@/theme/copy'
@@ -81,6 +82,13 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
     return () => clearTimeout(timer)
   }, [])
 
+  const started = useRef(false)
+  useEffect(() => {
+    if (started.current || !ready || !count || attempts.pending()) return
+    started.current = true
+    track('checkout_started', { mode: client.mode })
+  }, [ready, count, client.mode])
+
   // Price the bag whenever it changes.
   useEffect(() => {
     if (!ready || key === '[]') return
@@ -96,6 +104,9 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
         })
         .catch((e: CheckoutError) => {
           if (controller.signal.aborted) return
+          track('quote_failed', {
+            reason: e.code === 'closed' || e.code === 'unavailable' ? e.code : 'other',
+          })
           const gone = e.code === 'unavailable' && Array.isArray(e.detail?.lines) ? new Set(e.detail.lines) : null
           if (gone?.size) {
             // Sold out or off the menu since the bag was filled: drop just those, then re-price.
@@ -141,6 +152,7 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
       lock.current = true
       setBusy(true)
       setError('')
+      let attemptId: string | null = null
       let sent = false
       // Stays locked while the confirmation page loads: a tap then would be a second order.
       let leaving = false
@@ -154,13 +166,18 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
         } catch {
           // Not remembered; nothing else changes.
         }
-        const attemptId = attempts.begin()
+        attemptId = attempts.begin()
         if (!attemptId) {
+          if (!attempts.pending()) {
+            showError('Allow site storage or use another browser before paying. No payment was submitted.')
+            return false
+          }
           leaving = true
           router.replace(donePath)
           return false
         }
         sent = true
+        track('payment_submitted', { mode: client.mode })
         const receipt = await postCheckout<CardReceipt>('/pay', {
           attemptId,
           quoteId: fresh.quoteId,
@@ -171,7 +188,8 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
           source,
         })
         if (receipt.status === 'declined') {
-          attempts.settle()
+          trackOutcome('declined', attemptId)
+          attempts.settle(attemptId, 'declined')
           showError(copy.checkout.declined)
           return false
         }
@@ -182,7 +200,7 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
         const failure = e as CheckoutError
         if (failure.code && SETTLED.has(failure.code)) {
           // Clover was never charged: this tab can try again.
-          attempts.settle()
+          if (attemptId) attempts.settle(attemptId, 'not_submitted')
           showError(failure.message)
           setRequote((n) => n + 1)
         } else if (sent) {

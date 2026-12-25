@@ -7,6 +7,7 @@
 import type { SerializedEditorState } from '@payloadcms/richtext-lexical/lexical'
 
 import { resolveOrderLinks } from '@/lib/order'
+import { baseLabel } from '@/lib/pickup-card/clover-match'
 import { slugify } from '@/lib/text'
 import * as catering from '@/seed/catering'
 import * as content from '@/seed/content'
@@ -58,7 +59,7 @@ function previewPickup(index: number, item: (typeof content.menuItems)[number]):
   if (!demoPickup || item.price == null) return null
   const id = (n: number) => 'DEMO' + String(index).padStart(7, '0') + String(n).padStart(2, '0')
   const labels =
-    item.comboPrice != null ? ['Sandwich', 'Combo'] : ['Regular', ...(item.sizes ?? []).map((size) => size.label)]
+    item.comboPrice != null ? [baseLabel(item.name, true), 'Combo'] : ['Regular', ...(item.sizes ?? []).map((size) => size.label)]
   return { options: labels.map((label, n) => ({ label, cloverItemId: id(n) })) }
 }
 

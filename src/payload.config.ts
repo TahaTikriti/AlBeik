@@ -50,6 +50,11 @@ export default buildConfig({
       views: {
         dashboard: { Component: '/payload/admin/Dashboard#Dashboard' },
         // Today's website orders, live (polled), with a chime.
+        analytics: {
+          Component: '/payload/admin/AnalyticsView#AnalyticsView',
+          path: '/analytics',
+          meta: { title: 'Website analytics' },
+        },
         webOrders: {
           Component: '/payload/admin/WebOrdersView#WebOrdersView',
           path: '/web-orders',

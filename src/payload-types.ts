@@ -313,6 +313,11 @@ export interface WebOrder {
   attemptId: string;
   status: 'pending' | 'paid' | 'declined' | 'review' | 'stopped';
   printStatus: 'requested' | 'unconfirmed' | 'not-requested';
+  alertAfter?: string | null;
+  alertDeliveredAt?: string | null;
+  kitchenAcknowledgedAt?: string | null;
+  recoveryAfter?: string | null;
+  cleanupPending?: boolean | null;
   pickupName?: string | null;
   phone?: string | null;
   email?: string | null;
@@ -553,6 +558,11 @@ export interface WebOrdersSelect<T extends boolean = true> {
   attemptId?: T;
   status?: T;
   printStatus?: T;
+  alertAfter?: T;
+  alertDeliveredAt?: T;
+  kitchenAcknowledgedAt?: T;
+  recoveryAfter?: T;
+  cleanupPending?: T;
   pickupName?: T;
   phone?: T;
   email?: T;

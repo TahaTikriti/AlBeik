@@ -43,6 +43,16 @@ export function payloadStore(payload: Payload): CheckoutStore {
       const stored = docs[0]?.value as { v?: T } | undefined
       return stored ? (stored.v ?? null) : null
     },
+    async latestOwner(key) {
+      const { docs } = await payload.find({
+        collection: 'checkout-steps',
+        overrideAccess: true,
+        where: { attemptId: { equals: key } },
+        sort: '-id',
+        depth: 0, limit: 1, pagination: false,
+      })
+      return (docs[0]?.value as {v: string} | undefined)?.v ?? null
+    },
     async summarize(attemptId, summary: WebOrderSummary) {
       try {
         const data = { attemptId, ...summary, email: summary.email ?? undefined }
@@ -68,7 +78,8 @@ export function payloadStore(payload: Payload): CheckoutStore {
             })
           })
       } catch (error) {
-        console.error('[pickup] Web order summary failed', error)
+        if (summary.status === 'pending' && summary.totalCents !== undefined) throw error
+        console.error('[pickup] Web order summary failed')
       }
     },
   }

@@ -15,6 +15,7 @@ export type PrintStatus = 'requested' | 'unconfirmed' | 'not-requested'
 export type WebOrderSummary = {
   status: WebOrderStatus
   printStatus: PrintStatus
+  cleanupPending?: boolean
   cloverOrderId?: string
   totalCents?: number
   pickupName?: string
@@ -29,7 +30,9 @@ export interface CheckoutStore {
   /** Write once. False when this step already exists for the attempt (someone else won). */
   claim(attemptId: string, step: string, value: unknown): Promise<boolean>
   read<T>(attemptId: string, step: string): Promise<T | null>
-  /** Upsert the admin-facing summary. Best effort: never throws into checkout. */
+  /** Most recent reservation, so regular customers do not scan every past order. */
+  latestOwner?(key: string): Promise<string | null>
+  /** Upsert the admin-facing summary. The initial pending row is required for recovery. */
   summarize(attemptId: string, summary: WebOrderSummary): Promise<void>
 }
 
