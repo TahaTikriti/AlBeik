@@ -25,7 +25,10 @@
     "SERVER_URL": "https://albeik.us",
     // Where photos and the hero video are linked from (see payload.config.ts).
     "MEDIA_URL": "https://albeik.tekrititaha.workers.dev/api/media/file",
-    "CLOVER_ENV": "production"
+    "CLOVER_ENV": "production",
+    // Umami Cloud's ID for albeik.us (public: every page contains it). Left out of
+    // the test copy, so test visits never reach the real figures.
+    "NEXT_PUBLIC_UMAMI_WEBSITE_ID": "9e545612-3e7e-4347-866a-cbb7bea1cda8"
   },
   // Every morning at 10:00 UTC: link new dishes to Clover and update prices.
   // Every minute from 16:00 to 04:59 UTC (10 or 11 AM to about 11 PM in Kansas City): recover
