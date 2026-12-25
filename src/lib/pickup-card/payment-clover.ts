@@ -225,3 +225,29 @@ export async function readKitchenTicket(config: CloverConfig, orderId: string) {
     return 'Clover marks some items printed. Check the remaining items with the kitchen.'
   return 'Printing is unconfirmed. Check the kitchen before printing from Clover Orders.'
 }
+
+/**
+ * Puts the customer on a paid order, so Clover's order and payment pages show
+ * who it was. A phone number the shop already has keeps its customer record,
+ * name included; a new one is added, without marketing.
+ */
+export async function attachCustomer(config: CloverConfig, orderId: string, name: string, phone: string) {
+  const customers = platform(config) + '/customers'
+  // Clover's own screens store US numbers as ten digits.
+  const phoneNumber = phone.replace(/^\+1/, '')
+  const found = elements(
+    await request(customers + '?limit=1&filter=' + encodeURIComponent('phoneNumber=' + phoneNumber), config.restToken),
+  )[0]
+  const [firstName = '', ...rest] = name.trim().split(/\s+/)
+  const customer =
+    found ??
+    (await request(customers, config.restToken, {
+      firstName: firstName.slice(0, 64),
+      ...(rest.length ? { lastName: rest.join(' ').slice(0, 64) } : {}),
+      marketingAllowed: false,
+      phoneNumbers: [{ phoneNumber }],
+    }))
+  await request(platform(config) + '/orders/' + encodeURIComponent(orderId), config.restToken, {
+    customers: [{ id: id(customer) }],
+  })
+}

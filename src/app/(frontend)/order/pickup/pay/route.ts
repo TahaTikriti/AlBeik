@@ -1,5 +1,6 @@
 
 import { getSite } from '@/lib/data'
+import { addCustomer } from '@/lib/pickup-card/add-customer'
 import { checkoutStore } from '@/lib/pickup-card/checkout-store'
 import {
   assertOrderingOpen,
@@ -66,6 +67,7 @@ export async function POST(request: Request) {
         }
         return prepared
       },
+      addCustomer(config),
     )
   })
 }
