@@ -1,3 +1,5 @@
+import { normalizePhone } from '@/lib/pickup-card/phone'
+
 export const checkoutPath = '/order/pickup'
 export const donePath = checkoutPath + '/done'
 
@@ -7,6 +9,21 @@ const PENDING = 'albeik.pickup.attempt'
 const LAST = 'albeik.pickup.last'
 /** Name, phone and email, remembered on this device for the next order. */
 export const DETAILS_KEY = 'albeik.pickup.details'
+
+export type ContactDetails = { name: string; phone: string; email: string }
+export type AppleContact = { givenName?: string; familyName?: string; phoneNumber?: string }
+
+/** What the customer typed, with a missing name or unusable phone taken from Apple's sheet. */
+export function walletDetails(typed: ContactDetails, contact?: AppleContact): ContactDetails {
+  const name = typed.name.trim()
+  const phone = typed.phone.trim()
+  const sheetName = [contact?.givenName, contact?.familyName].map((part) => part?.trim()).filter(Boolean).join(' ')
+  return {
+    name: name || sheetName.slice(0, 80),
+    phone: normalizePhone(phone) ? phone : contact?.phoneNumber?.trim().slice(0, 32) || phone,
+    email: typed.email.trim(),
+  }
+}
 
 function session(action: (storage: Storage) => string | null | void) {
   try {
