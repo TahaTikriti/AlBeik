@@ -2,11 +2,12 @@
 
 import Script from 'next/script'
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import type { CardClient } from '@/lib/pickup-card/types'
 import { copy } from '@/theme/copy'
 
-import { within } from './bag/checkoutClient'
+import { type AppleContact, within } from './bag/checkoutClient'
 import { PickupProgress } from './PickupProgress'
 
 const fields = [
@@ -25,13 +26,20 @@ type CloverElements = { create(id: string, options: Record<string, unknown>): Cl
 type CloverSdk = {
   elements(): CloverElements
   createToken(): Promise<{ token?: string; errors?: Partial<Record<FieldId, string>> } | null>
-  createApplePaymentRequest?(request: { amount: number }): unknown
+  createApplePaymentRequest?(request: { amount: number }): Record<string, unknown>
   updateApplePaymentStatus?(status: 'success' | 'failed'): void
 }
 
 export type TokenizePickupCard = () => Promise<string>
+export type WalletPayment = {
+  token: string
+  /** The name and phone the customer approved in Apple's sheet. */
+  contact?: AppleContact
+  /** Tells the wallet's sheet how it went, before the page moves on. */
+  settled?: (ok: boolean) => void
+}
 /** Pays with a wallet token; true when the order went through. */
-export type PayWithWallet = (token: string) => Promise<boolean>
+export type PayWithWallet = (payment: WalletPayment) => Promise<boolean>
 
 const fieldStyle = {
   body: { backgroundColor: '#000000', margin: '0', overflow: 'hidden' },
@@ -50,13 +58,14 @@ const fieldStyle = {
 }
 
 /**
- * Clover's hosted card fields (the card never touches this site) and, above
- * them, Apple Pay or Google Pay when this browser has one. Preview mode shows
+ * Clover's hosted card fields (the card never touches this site), with Google
+ * Pay above them, or Apple Pay in `applePaySlot`, when this browser has one. Preview mode shows
  * sample fields and a switch to test a declined card.
  */
 export function PickupCardFields({
   client,
   amountCents,
+  applePaySlot,
   onReady,
   onWallet,
   onPreviewSource,
@@ -64,6 +73,8 @@ export function PickupCardFields({
   client: CardClient
   /** The fresh quote's total, for the wallet sheet; 0 hides the wallet. */
   amountCents: number
+  /** Above the pickup details: Apple's sheet gives the name and phone, so nothing needs typing. */
+  applePaySlot: HTMLElement | null
   onReady: (tokenize: TokenizePickupCard) => void
   onWallet: PayWithWallet
   onPreviewSource: (source: 'preview' | 'preview-decline') => void
@@ -78,7 +89,7 @@ export function PickupCardFields({
     wallet.current = onWallet
   }, [onWallet])
   // Stable, so the wallet button isn't remounted on every render.
-  const [payWithWallet] = useState<PayWithWallet>(() => (token: string) => wallet.current(token))
+  const [payWithWallet] = useState<PayWithWallet>(() => (payment: WalletPayment) => wallet.current(payment))
 
   useEffect(() => {
     if (client.mode !== 'clover' || loaded || loadError) return
@@ -130,6 +141,7 @@ export function PickupCardFields({
           clover={clover}
           merchantId={client.merchantId}
           amountCents={amountCents}
+          applePaySlot={applePaySlot}
           pay={payWithWallet}
         />
       )}
@@ -189,23 +201,35 @@ export function PickupCardFields({
   )
 }
 
+function hasApplePay(sdk: CloverSdk) {
+  const applePay = (window as Window & { ApplePaySession?: { canMakePayments?: () => boolean } }).ApplePaySession
+  try {
+    return Boolean(applePay?.canMakePayments?.() && sdk.createApplePaymentRequest)
+  } catch {
+    return false
+  }
+}
+
 /**
  * Apple Pay (Safari with a card in Wallet) or Google Pay, per Clover's iframe
  * docs. Remounted when the total changes, since the sheet shows the amount.
- * Hidden if Clover can't create it.
+ * Hidden while its box is empty: Clover takes its button out when it can't offer it.
  */
 function Wallet({
   clover,
   merchantId,
   amountCents,
+  applePaySlot,
   pay,
 }: {
   clover: { sdk: CloverSdk; elements: CloverElements }
   merchantId: string
   amountCents: number
+  applePaySlot: HTMLElement | null
   pay: PayWithWallet
 }) {
   const box = useRef<HTMLDivElement>(null)
+  const [apple] = useState(() => hasApplePay(clover.sdk))
 
   useEffect(() => {
     const container = box.current
@@ -213,18 +237,28 @@ function Wallet({
     const { sdk, elements } = clover
     let cleanup = () => {}
     try {
-      const applePay = (window as Window & { ApplePaySession?: { canMakePayments?: () => boolean } })
-        .ApplePaySession
-      if (applePay?.canMakePayments?.() && sdk.createApplePaymentRequest) {
-        const request = sdk.createApplePaymentRequest({ amount: amountCents })
+      if (apple) {
+        // Set on the result: Clover's SDK files a requested shipping field under billing.
+        const request = {
+          ...sdk.createApplePaymentRequest?.({ amount: amountCents }),
+          total: { label: 'AlBeik', type: 'final', amount: (amountCents / 100).toFixed(2) },
+          requiredShippingContactFields: ['name', 'phone'],
+          requiredBillingContactFields: ['postalAddress', 'name'],
+        }
         elements
           .create('PAYMENT_REQUEST_BUTTON_APPLE_PAY', { applePaymentRequest: request, sessionIdentifier: merchantId })
           .mount('#pickup-wallet')
         // Apple Pay reports the token on the window and waits up to 30 s for a status.
         const onToken = async (event: Event) => {
-          const token = (event as CustomEvent<{ tokenRecieved?: { id?: string } }>).detail?.tokenRecieved?.id
-          const ok = token ? await pay(token) : false
-          sdk.updateApplePaymentStatus?.(ok ? 'success' : 'failed')
+          const detail = (event as CustomEvent<{ tokenRecieved?: { id?: string }; shippingContact?: AppleContact }>).detail
+          let told = false
+          const settled = (ok: boolean) => {
+            if (told) return
+            told = true
+            sdk.updateApplePaymentStatus?.(ok ? 'success' : 'failed')
+          }
+          const token = detail?.tokenRecieved?.id
+          settled(token ? await pay({ token, contact: detail.shippingContact, settled }) : false)
         }
         window.addEventListener('paymentMethod', onToken)
         cleanup = () => window.removeEventListener('paymentMethod', onToken)
@@ -239,23 +273,28 @@ function Wallet({
         button.addEventListener?.('paymentMethod', (data) => {
           const value = data as { token?: string; tokenRecieved?: { id?: string } }
           const token = value?.token ?? value?.tokenRecieved?.id
-          if (token) void pay(token)
+          if (token) void pay({ token })
         })
       }
     } catch {
-      // No wallet here: leave just the card form.
-      if (container.parentElement) container.parentElement.hidden = true
+      // No wallet here: the empty box stays hidden.
+      container.replaceChildren()
     }
     return () => {
       cleanup()
       container.replaceChildren()
     }
-  }, [clover, merchantId, amountCents, pay])
+  }, [clover, merchantId, amountCents, apple, applePaySlot, pay])
 
-  return (
-    <div className="col-span-6 grid gap-3">
-      <div id="pickup-wallet" ref={box} className="min-h-10 empty:hidden" />
-      <p className="label text-center text-[0.65rem] text-ink-muted">{copy.checkout.walletOr}</p>
+  const button = (
+    <div className="col-span-6 grid gap-3 has-[>div:empty]:hidden">
+      {/* Clover's Apple Pay button is always black and 40px high: the white edge sets it off the dark page. */}
+      <div id="pickup-wallet" ref={box} className={apple ? 'h-[42px] overflow-hidden rounded-md bg-white p-px' : 'h-10'} />
+      <p className="label text-center text-[0.65rem] text-ink-muted">
+        {apple ? copy.checkout.applePayOr : copy.checkout.walletOr}
+      </p>
     </div>
   )
+  if (!apple) return button
+  return applePaySlot ? createPortal(button, applePaySlot) : null
 }

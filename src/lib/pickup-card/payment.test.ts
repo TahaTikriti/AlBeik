@@ -38,7 +38,8 @@ const makeInput = () => ({
   clientIp: '127.0.0.1',
   attemptId: randomUUID(),
 })
-const order = { id: 'ORDER1', payments: { elements: [] }, paymentState: 'OPEN', total: 1080, orderType: { id: 'PICKUP' } }
+/** Clover leaves `payments` out of an unpaid order, even with expand=payments (sandbox order QF6KA7YDQSC5Y). */
+const order = { id: 'ORDER1', paymentState: 'OPEN', total: 1080, orderType: { id: 'PICKUP' } }
 const paid = {
   id: 'ORDER1',
   amount: 1080,
@@ -434,6 +435,23 @@ describe('pickup card payment', () => {
 
   describe('an attempt that never settles', () => {
     afterEach(() => vi.useRealTimers())
+
+    it('keeps checking an unpaid order Clover does not find yet, then takes it as deleted by staff', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date('2026-11-27T17:00:00Z'))
+      const requests = mockClover((path) => {
+        if (path.endsWith('/pay')) return json({ error: { code: 'card_declined' } }, 400)
+        if (path.startsWith('/v1/orders/')) return json({ id: 'ORDER1', amount: 1080 })
+        if (path.endsWith('?expand=payments')) return json({ message: 'Not Found' }, 404)
+      })
+      const input = makeInput()
+      expect((await submitCardPayment(config, input, prepare)).status).toBe('declined')
+      expect(store.summaries.get('M1:' + input.attemptId)?.cleanupPending).toBe(true)
+      vi.setSystemTime(new Date('2026-11-27T17:06:00Z'))
+      await reconcileCardPayment(config, input.attemptId)
+      expect(store.summaries.get('M1:' + input.attemptId)?.cleanupPending).toBe(false)
+      expect(requests.some((r) => r.method === 'DELETE')).toBe(false)
+    })
 
     it('goes to review once the charge has stayed unknown for five minutes', async () => {
       vi.useFakeTimers({ toFake: ['Date'] })

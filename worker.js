@@ -3,7 +3,7 @@
 //   result is kept in Cloudflare's edge cache (on albeik.us; workers.dev
 //   addresses have no cache, so there every request resizes);
 // - a redirect from www.albeik.us to albeik.us;
-// - minute-by-minute payment recovery and the morning cron (wrangler.jsonc `triggers`), which calls the same route
+// - payment recovery, every minute around opening hours, and the morning cron (wrangler.jsonc `triggers`), which calls the same route
 //   as the admin's Link button: link new dishes to Clover and update prices.
 // See https://opennext.js.org/cloudflare/howtos/custom-worker
 // @ts-expect-error: generated at build time
@@ -49,7 +49,7 @@ const worker = {
 
   /** @param {{cron: string}} event @param {Env} env @param {Ctx} ctx */
   async scheduled(event, env, ctx) {
-    const recovery = event.cron === '* * * * *'
+    const recovery = event.cron !== '0 10 * * *'
     const job = recovery ? 'pickup-recovery' : 'clover-prices'
     const request = new Request(new URL('/cron/' + job, env.SERVER_URL), {
       method: recovery ? 'POST' : 'GET',

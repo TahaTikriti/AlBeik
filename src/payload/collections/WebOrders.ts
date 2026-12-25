@@ -74,6 +74,7 @@ export const WebOrders: CollectionConfig = {
         { label: 'Check in Clover', value: 'review' },
         { label: 'Stopped, not charged', value: 'stopped' },
       ],
+      admin: { components: { Cell: '/payload/admin/cells#OrderStatusCell' } },
     },
     {
       name: 'printStatus',

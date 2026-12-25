@@ -1,6 +1,7 @@
 import { sql } from '@payloadcms/db-postgres'
 import type { Payload } from 'payload'
 
+import { addCustomer } from './add-customer'
 import { getCardConfig } from './config'
 import { reconcileStoredPayment } from './payment'
 import { staleAttempts } from './reconcile'
@@ -53,7 +54,7 @@ export async function reconcileWebOrders(payload: Payload): Promise<number> {
   const checked = await Promise.all(
     ids.map(async (id) => {
       try {
-        return Boolean(await reconcileStoredPayment(config, store, id))
+        return Boolean(await reconcileStoredPayment(config, store, id, addCustomer(config)))
       } catch (error) {
         if ((error as { code?: string })?.code === 'not_submitted') return true
         console.error('[pickup] Recovery failed. Will retry after lease expiry.')

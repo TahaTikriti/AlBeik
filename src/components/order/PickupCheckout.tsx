@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 
 import { track, trackOutcome } from '@/lib/analytics'
 import type { CardClient, CardQuote, CardReceipt } from '@/lib/pickup-card/types'
@@ -10,15 +11,26 @@ import { formatPrice } from '@/lib/text'
 import { copy } from '@/theme/copy'
 
 import { useBag } from './bag/BagProvider'
-import { PickupCardFields, type TokenizePickupCard } from './PickupCardFields'
-import { attempts, type CheckoutError, DETAILS_KEY, donePath, postCheckout, quoteKey, takeQuote } from './bag/checkoutClient'
+import { PickupCardFields, type TokenizePickupCard, type WalletPayment } from './PickupCardFields'
+import {
+  attempts,
+  type CheckoutError,
+  type ContactDetails as Details,
+  DETAILS_KEY,
+  donePath,
+  postCheckout,
+  quoteKey,
+  takeQuote,
+  walletDetails,
+} from './bag/checkoutClient'
 import { OrderProgress } from './OrderProgress'
 import { PickupProgress } from './PickupProgress'
 
 const money = (cents: number) => formatPrice(cents / 100)
 type Quote = CardQuote & { readyAt: string }
-type Details = { name: string; phone: string; email: string }
 const NO_DETAILS: Details = { name: '', phone: '', email: '' }
+/** Long enough to see the checkmark in Apple's sheet, which closes when the page changes. */
+const SHEET_CLOSE_MS = 1500
 const SETTLED = new Set(['requote', 'not_submitted', 'closed'])
 
 type Place = { name: string; address: string | null; mapUrl: string | null }
@@ -54,6 +66,7 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
   const tokenize = useRef<TokenizePickupCard | null>(null)
   const previewSource = useRef<'preview' | 'preview-decline'>('preview')
   const lock = useRef(false)
+  const [applePaySlot, setApplePaySlot] = useState<HTMLElement | null>(null)
   const form = useRef<HTMLFormElement>(null)
   const errorBox = useRef<HTMLParagraphElement>(null)
 
@@ -137,11 +150,16 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
   }
 
   const pay = useCallback(
-    async (walletToken?: string): Promise<boolean> => {
+    async (wallet?: WalletPayment): Promise<boolean> => {
       if (lock.current || !fresh) return false
       if (attempts.pending()) {
         router.replace(donePath)
         return false
+      }
+      const contactDetails = walletDetails(details, wallet?.contact)
+      if (wallet?.contact) {
+        // Apple's sheet filled what was missing: show it, and check it as if it had been typed.
+        flushSync(() => setDetails(contactDetails))
       }
       if (!form.current?.checkValidity()) {
         // A remembered detail that no longer passes: open the fields to fix it.
@@ -158,9 +176,8 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
       let leaving = false
       try {
         const source =
-          walletToken ?? (client.mode === 'preview' ? previewSource.current : await tokenize.current?.())
+          wallet?.token ?? (client.mode === 'preview' ? previewSource.current : await tokenize.current?.())
         if (!source) throw new Error(copy.checkout.fieldsLoading)
-        const contactDetails = { name: details.name.trim(), phone: details.phone.trim(), email: details.email.trim() }
         try {
           localStorage.setItem(DETAILS_KEY, JSON.stringify(contactDetails))
         } catch {
@@ -194,8 +211,13 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
           return false
         }
         leaving = true
+        const paid = receipt.status === 'paid'
+        if (wallet?.settled) {
+          wallet.settled(paid)
+          await new Promise((resolve) => setTimeout(resolve, SHEET_CLOSE_MS))
+        }
         router.replace(donePath)
-        return receipt.status === 'paid'
+        return paid
       } catch (e) {
         const failure = e as CheckoutError
         if (failure.code && SETTLED.has(failure.code)) {
@@ -401,6 +423,8 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
 
         <div className="md:hidden">{summary}</div>
 
+        <div ref={setApplePaySlot} className="empty:hidden" />
+
         {/* Remembered details ride in the lines above; the fields stay in the form, folded away. */}
         <div className={editDetails ? '' : 'hidden'}>
         <Card title={copy.checkout.details}>
@@ -467,6 +491,7 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
           <PickupCardFields
             client={client}
             amountCents={fresh?.totalCents ?? 0}
+            applePaySlot={applePaySlot}
             onReady={(fn) => {
               tokenize.current = fn
               setFieldsReady(true)

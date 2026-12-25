@@ -28,7 +28,9 @@
     "CLOVER_ENV": "production"
   },
   // Every morning at 10:00 UTC: link new dishes to Clover and update prices.
-  "triggers": { "crons": ["0 10 * * *", "* * * * *"] },
+  // Every minute from 16:00 to 04:59 UTC (10 or 11 AM to about 11 PM in Kansas City): recover
+  // interrupted payments. Not all night, so the database can sleep. Widen it if the hours change.
+  "triggers": { "crons": ["0 10 * * *", "* 0-4,16-23 * * *"] },
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "albeik" }],
   "r2_buckets": [
     // Photos and the hero video uploaded in the admin.

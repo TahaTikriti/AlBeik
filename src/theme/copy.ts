@@ -125,6 +125,7 @@ export const copy = {
     previewNote: 'Preview: no card needed.',
     previewDecline: 'Test a declined card',
     walletOr: 'or pay by card',
+    applePayOr: 'or enter your details and card',
     fieldsLoading: 'The card form is still loading.',
     fieldsFailed: 'The card form couldn’t load.',
     // Clover's card check (sometimes with a "not a robot" puzzle) never answered.

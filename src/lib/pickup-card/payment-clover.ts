@@ -196,14 +196,22 @@ export async function readPayment(config: Sandbox, orderId: string, amount: numb
   return succeededCharge(charge, chargeId, orderId, amount) ? chargeId : null
 }
 
+/**
+ * Refuses unless Clover's own order is open with no payment on it. Clover
+ * leaves `payments` out of an unpaid order (sandbox order QF6KA7YDQSC5Y).
+ */
 export async function assertUnpaidOrder(config: CloverConfig, orderId: string): Promise<void> {
   const url = platform(config) + '/orders/' + encodeURIComponent(orderId)
   // Recheck immediately before deleting. Never infer unpaid from a failed charge lookup.
   const order = await request(url + '?expand=payments', config.restToken)
-  if (order.id !== orderId || order.paymentState !== 'OPEN' ||
-      id(order.orderType) !== config.orderTypeId ||
-      (!Array.isArray(order.payments) && !Array.isArray(record(order.payments).elements)) ||
-      elements(order.payments).length > 0)
+  const payments = order.payments === undefined ? [] : (record(order.payments).elements ?? order.payments)
+  if (
+    order.id !== orderId ||
+    order.paymentState !== 'OPEN' ||
+    id(order.orderType) !== config.orderTypeId ||
+    !Array.isArray(payments) ||
+    payments.length > 0
+  )
     throw new Error('Unpaid order not confirmed')
 }
 
@@ -244,9 +252,42 @@ export async function readKitchenTicket(config: CloverConfig, orderId: string) {
   return 'Printing is unconfirmed. Check the kitchen before printing from Clover Orders.'
 }
 
-/** A failed read or an order without explicit payment information is ambiguous. */
+/**
+ * Refuses unless Clover's e-commerce record shows no charge. An unpaid order
+ * comes back without `amount_paid`, `status` or `charge` (sandbox order
+ * QF6KA7YDQSC5Y, before and after a declined card), and a paid one always links
+ * its charge. Without even its amount, the answer is incomplete.
+ */
 export async function assertNoCharge(config: CloverConfig, orderId: string) {
   const order = await request(cloverUrls(config.env).ecommerce + encodeURIComponent(orderId), config.privateKey)
-  if (order.id !== orderId || order.amount_paid !== 0 || order.charge != null ||
-    !['created','unpaid','failed'].includes(String(order.status))) throw new Error('Charge status uncertain')
+  const nothingPaid = order.amount_paid === undefined ? typeof order.amount === 'number' : order.amount_paid === 0
+  const unpaidStatus = order.status === undefined || ['created', 'unpaid', 'failed'].includes(String(order.status))
+  if (order.id !== orderId || order.charge != null || !nothingPaid || !unpaidStatus)
+    throw new Error('Charge status uncertain')
+}
+
+/**
+ * Puts the customer on a paid order, so Clover's order and payment pages show
+ * who it was. A phone number the shop already has keeps its customer record,
+ * name included; a new one is added, without marketing.
+ */
+export async function attachCustomer(config: CloverConfig, orderId: string, name: string, phone: string) {
+  const customers = platform(config) + '/customers'
+  // Clover's own screens store US numbers as ten digits.
+  const phoneNumber = phone.replace(/^\+1/, '')
+  const found = elements(
+    await request(customers + '?limit=1&filter=' + encodeURIComponent('phoneNumber=' + phoneNumber), config.restToken),
+  )[0]
+  const [firstName = '', ...rest] = name.trim().split(/\s+/)
+  const customer =
+    found ??
+    (await request(customers, config.restToken, {
+      firstName: firstName.slice(0, 64),
+      ...(rest.length ? { lastName: rest.join(' ').slice(0, 64) } : {}),
+      marketingAllowed: false,
+      phoneNumbers: [{ phoneNumber }],
+    }))
+  await request(platform(config) + '/orders/' + encodeURIComponent(orderId), config.restToken, {
+    customers: [{ id: id(customer) }],
+  })
 }

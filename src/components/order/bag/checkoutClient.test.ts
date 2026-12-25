@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { attempts, postCheckout, withTimeout, prefetchQuote, quoteKey, takeQuote, within } from './checkoutClient'
+import { normalizePhone } from '@/lib/pickup-card/phone'
+
+import { attempts, postCheckout, withTimeout, prefetchQuote, quoteKey, takeQuote, walletDetails, within } from './checkoutClient'
 
 function fakeSession() {
   const data = new Map<string, string>()
@@ -135,5 +137,38 @@ describe('within', () => {
     )
     await vi.advanceTimersByTimeAsync(60000)
     await result
+  })
+})
+
+describe('walletDetails', () => {
+  const apple = { givenName: 'Sara', familyName: 'Haddad', phoneNumber: '+1 816-216-1703' }
+
+  it('fills an empty form from the Apple Pay sheet', () => {
+    expect(walletDetails({ name: '', phone: '', email: '' }, apple)).toEqual({
+      name: 'Sara Haddad',
+      phone: '+1 816-216-1703',
+      email: '',
+    })
+  })
+
+  it('keeps what the customer typed, except a phone that would be refused', () => {
+    expect(walletDetails({ name: ' Omar ', phone: '(913) 555-0100', email: 'o@example.com' }, apple)).toEqual({
+      name: 'Omar',
+      phone: '(913) 555-0100',
+      email: 'o@example.com',
+    })
+    expect(walletDetails({ name: 'Omar', phone: '816', email: '' }, apple).phone).toBe('+1 816-216-1703')
+  })
+
+  it('leaves the details alone when the sheet gives nothing', () => {
+    expect(walletDetails({ name: 'Omar', phone: '816', email: '' })).toEqual({ name: 'Omar', phone: '816', email: '' })
+  })
+})
+
+describe('normalizePhone', () => {
+  it('takes US numbers however the sheet writes them, and no other country’s', () => {
+    expect(normalizePhone('+1 (816) 216-1703')).toBe('+18162161703')
+    expect(normalizePhone('816-216-1703')).toBe('+18162161703')
+    expect(normalizePhone('+961 3 123 456')).toBeNull()
   })
 })
