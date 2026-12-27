@@ -4,6 +4,7 @@ import type { SiteVM } from '@/lib/data/types'
 import { cardSdkUrl } from '@/lib/pickup-card/config'
 import { copy } from '@/theme/copy'
 
+import {PickupStatus} from '../order/PickupStatus'
 import { Footer } from './Footer'
 import { DishPreload } from './DishPreload'
 import { EnvironmentStrip } from './EnvironmentStrip'
@@ -29,6 +30,7 @@ export function SiteShell({ site, children }: { site: SiteVM; children: ReactNod
       <EnvironmentStrip mode={site.pickup.mode} />
       {site.banner ? <OfferBanner banner={site.banner} /> : null}
       <Header site={site} />
+      <PickupStatus />
       {/* overflow-x: clip keeps anything mid-animation (a title sliding in from
           the side) from widening the page: on phones that makes the whole page
           pan sideways and pushes the fixed order bar off-screen. clip, not

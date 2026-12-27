@@ -22,7 +22,7 @@ export default async function MenuPage() {
   const [site, data] = await Promise.all([getSite(), getMenuPageData(opts)])
   return (
     <>
-      <MenuView {...data} location={site.locations[0] ?? null} />
+      <MenuView {...data} showCatering={site.showCatering} location={site.locations[0] ?? null} />
       <JsonLd data={menuJsonLd(site, data.categories)} />
     </>
   )

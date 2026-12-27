@@ -138,7 +138,16 @@ export const copy = {
     keepOpen: 'This takes a few seconds. Please keep this page open.',
     paid: 'Payment received. See you soon.',
     declined: 'Your card was declined. Try another card, or call us.',
-    closedTitle: 'Online ordering is closed',
+    closedTitle: 'Pickup is closed',
+    opens: (time: string) => `Opens ${time}`,
+    shopTime: (local: string | null) =>
+      local ? `Kansas City time · ${local} your time` : 'Kansas City time',
+    unknownHours: 'Check back later or call us for pickup hours.',
+    closedBag: 'Your items are still in your bag. No order has been placed.',
+    closedTotal: 'Tax and total will appear when pickup opens.',
+    browse: 'Keep browsing',
+    checkHours: 'Check availability',
+    checkingHours: 'Checking availability…',
     lineOptions: (parts: string[]) => parts.join(' · '),
     // The confirmation page.
     confirming: 'Confirming your order…',

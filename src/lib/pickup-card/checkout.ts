@@ -4,7 +4,7 @@ import { unstable_cache } from 'next/cache'
 
 import { getMenuPageData, getSite } from '@/lib/data'
 import type { SiteVM } from '@/lib/data/types'
-import { pickupWindow } from '@/lib/hours'
+import { shiftWindow } from '@/lib/hours/shift'
 import { loadCardProducts, quoteCardBasket } from './catalog'
 import { type CardConfig, getCardConfig } from './config'
 import { clientIp } from './limits'
@@ -154,7 +154,7 @@ export function readPayment(body: Record<string, unknown>, config: CardConfig, r
   // and contact details too so a replay with other contents cannot return another
   // basket's receipt.
   const fingerprint = createHash('sha256')
-    .update(JSON.stringify([pickupName, phone, email, quoteId, lines]))
+    .update(JSON.stringify([pickupName, phone, email, quoteId, lines,...(body.scheduledAt||body.kitchenNote?[body.scheduledAt,body.kitchenNote]:[])]))
     .digest('hex')
   const forwarded = clientIp(request)
   const host = new URL(request.url).hostname
@@ -171,7 +171,7 @@ export const PREVIEW_SOURCES = ['preview', 'preview-decline']
 export function assertOrderingOpen(site: SiteVM, now: Date) {
   if (!site.pickup.enabled) throw new CardError('Online ordering is off right now.', 409, 'closed')
   const hours = site.locations[0]?.openingHours ?? []
-  const slot = pickupWindow(hours, site.timezone, site.pickup.prepMinutes, now)
+  const {slot} = shiftWindow(hours, site.timezone, site.pickup.prepMinutes, now, site.pickup.shift)
   if (slot.open || site.pickup.alwaysOpen) return slot
   if (!slot.opensAt) throw new CardError('Online ordering is closed right now.', 409, 'closed')
   const day = (date: Date) =>
@@ -184,13 +184,19 @@ export function assertOrderingOpen(site: SiteVM, now: Date) {
       : `Online ordering opens ${weekday} at ${time}.`,
     409,
     'closed',
+    { opensAt: slot.opensAt.toISOString(), checkedAt: now.toISOString(), timeZone: site.timezone },
   )
 }
 
 /** When an order placed now would be ready (every order is ASAP). Throws when ordering is closed. */
+export function effectivePrep(site:SiteVM, now: Date) {
+ const shift=site.pickup.shift
+ return site.pickup.prepMinutes + (shift?.busyUntil && Date.parse(shift.busyUntil)>now.getTime()?shift.extra??0:0)
+}
+
 export function pickupPlan(site: SiteVM, now: Date) {
   assertOrderingOpen(site, now)
-  return { readyAt: new Date(now.getTime() + site.pickup.prepMinutes * 60_000) }
+  return { readyAt: new Date(now.getTime() + effectivePrep(site,now) * 60_000) }
 }
 
 /** "6:40 PM" in the restaurant's time zone. */

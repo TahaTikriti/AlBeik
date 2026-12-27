@@ -6,6 +6,7 @@ import { copy } from '@/theme/copy'
 import { Leaf } from '@/theme/motifs'
 
 import { DishOrderButton } from '../order/DishOrderButton'
+import { Favorite } from './Favorite'
 import { DishLink } from './DishLink'
 import { MenuPrice } from './MenuPrice'
 
@@ -46,7 +47,8 @@ export function MenuItemRow({ item, placement }: Props) {
             </span>
           ) : null}
         </div>
-        {item.description ? (
+        <Favorite slug={item.slug} name={item.name} linked={!!item.pickup} />
+          {item.description ? (
           <p className="line-clamp-2 max-w-[48ch] text-[0.875rem] leading-[1.4] text-ink-muted sm:line-clamp-none sm:text-small">
             {item.description}
           </p>

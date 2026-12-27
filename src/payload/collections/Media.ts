@@ -2,7 +2,7 @@ import path from 'path'
 import type { CollectionConfig } from 'payload'
 import { fileURLToPath } from 'url'
 
-import { anyone, authenticated } from '../access'
+import { anyone, content } from '../access'
 import { revalidateSite } from '../hooks/revalidateSite'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -17,9 +17,9 @@ export const Media: CollectionConfig = {
   },
   access: {
     read: anyone,
-    create: authenticated,
-    update: authenticated,
-    delete: authenticated,
+    create: content,
+    update: content,
+    delete: content,
   },
   hooks: {
     afterChange: [revalidateSite.afterChange],

@@ -318,7 +318,7 @@ export async function seed(
     if (!totalDocs) {
       await payload.create({
         collection: 'users',
-        data: { email: admin.email, password: admin.password, name: 'Admin' },
+        data: { role: 'owner', email: admin.email, password: admin.password, name: 'Admin' },
         context: context(),
       })
       bump('users')

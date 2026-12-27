@@ -72,7 +72,7 @@ export function Footer({ site }: { site: SiteVM }) {
                   { href: '/menu', label: copy.nav.menu },
                   { href: '/our-story', label: copy.nav.about },
                   { href: '/visit', label: copy.nav.location },
-                  { href: '/catering', label: copy.nav.catering },
+                  ...(site.showCatering ? [{ href: '/catering', label: copy.nav.catering }] : []),
                 ].map((link) => (
                   <li key={link.href}>
                     <Link

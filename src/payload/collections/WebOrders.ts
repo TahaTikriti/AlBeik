@@ -1,6 +1,8 @@
+import {advance} from '../hooks/kitchen'
 import type { CollectionConfig } from 'payload'
 
-import { authenticated } from '../access'
+import {handlesOrders,manages} from '../access/roles'
+import { orders } from '../access'
 
 /**
  * Pickup orders placed on the website, one per checkout attempt. Written by
@@ -19,10 +21,12 @@ export const WebOrders: CollectionConfig = {
   },
   defaultSort: '-createdAt',
   endpoints: [
+    {path:'/:id/advance',method:'post',handler:advance},
     {
       path: '/:id/acknowledge-ticket',
       method: 'post',
       handler: async (req) => {
+        if (!handlesOrders(req.user))return Response.json({error:'Forbidden'},{status:403})
         const { acknowledgeKitchenAlert } = await import('@/lib/pickup-card/kitchen-alerts')
         return acknowledgeKitchenAlert(req)
       },
@@ -31,6 +35,7 @@ export const WebOrders: CollectionConfig = {
       path: '/:id/resolve-unpaid',
       method: 'post',
       handler: async (req) => {
+        if (!manages(req.user))return Response.json({error:'Forbidden'},{status:403})
         const { resolveUnpaid } = await import('@/lib/pickup-card/resolve-unpaid')
         return resolveUnpaid(req)
       },
@@ -39,6 +44,7 @@ export const WebOrders: CollectionConfig = {
       path: '/:id/kitchen-ticket',
       method: 'get',
       handler: async (req) => {
+        if (!handlesOrders(req.user))return Response.json({error:'Forbidden'},{status:403})
         const { checkKitchenTicket } = await import('@/lib/pickup-card/kitchen-ticket')
         return checkKitchenTicket(req)
       },
@@ -49,18 +55,22 @@ export const WebOrders: CollectionConfig = {
       method: 'post',
       handler: async (req) => {
         if (!req.user) return Response.json({ error: 'Unauthorized' }, { status: 401 })
+        if (!handlesOrders(req.user))return Response.json({error:'Forbidden'},{status:403})
         const { reconcileWebOrders } = await import('@/lib/pickup-card/reconcile-web-orders')
         return Response.json({ checked: await reconcileWebOrders(req.payload) })
       },
     },
   ],
   access: {
-    read: authenticated,
+    read: orders,
     create: () => false,
     update: () => false,
     delete: () => false,
   },
   fields: [
+    {name:'fulfillment',type:'text',defaultValue:'new',admin:{readOnly:true}},
+    {name:'kitchenNote',type:'text',admin:{readOnly:true}},
+    {name:'scheduled',type:'checkbox',admin:{readOnly:true}},
     { name: 'attemptId', type: 'text', required: true, unique: true, index: true, admin: { hidden: true } },
     {
       name: 'status',

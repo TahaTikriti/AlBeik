@@ -111,6 +111,25 @@ describe('postCheckout', () => {
 describe('prefetchQuote', () => {
   const bag = [{ optionId: 'TAWOUK0000001', modifierIds: ['FRIES0000001'], quantity: 2 }]
 
+  it('shares the closed result with the drawer and checks again on the next request', async () => {
+    const request = vi.fn()
+      .mockResolvedValueOnce(Response.json({
+        code: 'closed', error: 'Closed', opensAt: '2026-12-27T17:00:00Z',
+      }, { status: 409 }))
+      .mockResolvedValueOnce(Response.json({ quoteId: 'open' }))
+    vi.stubGlobal('fetch', request)
+    const first = prefetchQuote(bag)
+    expect(prefetchQuote(bag)).toBe(first)
+    await expect(first).rejects.toMatchObject({
+      code: 'closed', detail: { opensAt: '2026-12-27T17:00:00Z' },
+    })
+    expect(takeQuote(quoteKey(bag))).toBeNull()
+    await expect(prefetchQuote(bag)).resolves.toEqual({ quoteId: 'open' })
+    takeQuote(quoteKey(bag))
+    expect(request).toHaveBeenCalledTimes(2)
+    vi.unstubAllGlobals()
+  })
+
   it('hands the checkout the quote fetched while the bag was open, once, and only for that bag', async () => {
     const request = vi.fn(async () => Response.json({ quoteId: 'q1', totalCents: 2586 }))
     vi.stubGlobal('fetch', request)

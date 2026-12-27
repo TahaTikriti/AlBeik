@@ -1,3 +1,7 @@
+import { changeShift } from '../hooks/shift'
+import { manages } from '../access/roles'
+import { audit } from '@/lib/hours/operations'
+import { APIError } from 'payload'
 import type { GlobalConfig } from 'payload'
 
 import { DAYS, isValidTime } from '@/lib/hours'
@@ -5,7 +9,7 @@ import { normalizeCloverPickupUrl } from '@/lib/order/clover'
 import { syncDishesWithClover } from '@/lib/pickup-card/clover-sync'
 import { CardError } from '@/lib/pickup-card/types'
 
-import { anyone, authenticated } from '../access'
+import { anyone, management } from '../access'
 import { revalidateSite } from '../hooks/revalidateSite'
 import { emphasisTextField } from '../fields/emphasisText'
 import { validateHref } from '../fields/link'
@@ -35,17 +39,77 @@ export const SiteSettings: GlobalConfig = {
     group: 'Website',
     description: 'Prices on or off, offer banner, order links, address and opening hours.',
   },
-  access: { read: anyone, update: authenticated },
+  access: { read: anyone, update: management },
   hooks: {
-    afterChange: [revalidateSite.globalAfterChange],
+    beforeValidate: [
+      ({ data, originalDoc, req }) => {
+        if (!data) return data
+        if (
+          req.user &&
+          originalDoc?.onlineOrdering &&
+          data.onlineOrdering &&
+          data.onlineOrdering !== originalDoc.onlineOrdering &&
+          data.confirmMode !== data.onlineOrdering
+        )
+          throw new APIError(
+            'Type the new mode in Confirm ordering change before saving.',
+            400,
+            {},
+            true,
+          )
+        delete data.confirmMode
+        return data
+      },
+    ],
+    afterChange: [
+      revalidateSite.globalAfterChange,
+      async ({ doc, previousDoc, req }) => {
+        if (req.user) {
+          const keys = [
+            'onlineOrdering',
+            'prepMinutes',
+            'showPrices',
+            'locations',
+            'banner',
+            'timezone',
+            'showCatering',
+          ].filter((k) => JSON.stringify(previousDoc?.[k]) !== JSON.stringify(doc[k]))
+          if (keys.length)
+            await audit(req.payload, req.user.id, 'Site settings · ' + keys.join(', '))
+        }
+      },
+    ],
   },
   endpoints: [
+    {
+      path: '/health',
+      method: 'get',
+      handler: async (req) => {
+        if (!manages(req.user)) return Response.json({ error: 'Forbidden' }, { status: 403 })
+        const { liveShopConfig, readShop } = await import('@/lib/pickup-card/clover-prices')
+        const config = liveShopConfig(process.env)
+        if (!config) return Response.json({ message: 'Live catalog is not configured.' })
+        try {
+          const shop = await readShop(config)
+          return Response.json(
+            {
+              message:
+                'Live Clover catalog responded · ' + shop.byId.size + ' items. No prices changed.',
+            },
+            { headers: { 'Cache-Control': 'no-store' } },
+          )
+        } catch {
+          return Response.json({ message: 'Clover catalog did not respond. Check the connection.' })
+        }
+      },
+    },
+    { path: '/shift', method: 'post', handler: changeShift },
     {
       // POST /api/globals/site-settings/clover-sync (the button under Ordering).
       path: '/clover-sync',
       method: 'post',
       handler: async (req) => {
-        if (!req.user) return Response.json({ error: 'Log in first.' }, { status: 401 })
+        if (!manages(req.user)) return Response.json({ error: 'Log in first.' }, { status: 401 })
         try {
           return Response.json(await syncDishesWithClover(req.payload))
         } catch (error) {
@@ -81,6 +145,13 @@ export const SiteSettings: GlobalConfig = {
               },
             },
             {
+              name: 'showCatering',
+              label: 'Show catering',
+              type: 'checkbox',
+              defaultValue: false,
+              admin: { description: 'Show catering on the website. When off, catering links redirect to the regular menu.' },
+            },
+            {
               name: 'timezone',
               type: 'text',
               defaultValue: 'America/Chicago',
@@ -114,6 +185,16 @@ export const SiteSettings: GlobalConfig = {
               },
             },
             {
+              name: 'confirmMode',
+              type: 'text',
+              virtual: true,
+              label: 'Confirm ordering change',
+              admin: {
+                description:
+                  'Only when switching modes, type live, demo or off. Live accepts real payments.',
+              },
+            },
+            {
               name: 'prepMinutes',
               label: 'Prep time (minutes)',
               type: 'number',
@@ -121,7 +202,8 @@ export const SiteSettings: GlobalConfig = {
               min: 5,
               max: 90,
               admin: {
-                description: 'Shown as the ready time. Online orders stop this many minutes before closing.',
+                description:
+                  'Shown as the ready time. Online orders stop this many minutes before closing.',
               },
             },
             {

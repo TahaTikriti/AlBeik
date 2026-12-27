@@ -11,3 +11,9 @@ export const authenticated: Access = ({ req }) => Boolean(req.user)
  */
 export const publishedOrAuthenticated: Access = ({ req }) =>
   req.user ? true : { _status: { equals: 'published' } }
+
+import { editsContent, manages, handlesOrders } from './roles'
+export const owner: Access = ({ req }) => req.user?.role === 'owner'
+export const management: Access = ({ req }) => manages(req.user)
+export const orders: Access = ({ req }) => handlesOrders(req.user)
+export const content: Access = ({ req }) => editsContent(req.user)

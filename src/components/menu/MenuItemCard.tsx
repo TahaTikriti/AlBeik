@@ -8,6 +8,7 @@ import { Leaf, Mustache } from '@/theme/motifs'
 import { DishOrderButton } from '../order/DishOrderButton'
 import { Img } from '../ui/Img'
 import { dishPreloadAttrs } from './dishImage'
+import { Favorite } from './Favorite'
 import { DishLink } from './DishLink'
 import { MenuPrice } from './MenuPrice'
 
@@ -99,6 +100,7 @@ export function MenuItemCard({
               </DishLink>
             </Heading>
           </Morph>
+          <Favorite slug={item.slug} name={item.name} linked={!!item.pickup} />
           {item.description ? (
             <p className="line-clamp-2 text-[0.875rem] leading-[1.4] text-ink-muted sm:text-small">
               {item.description}

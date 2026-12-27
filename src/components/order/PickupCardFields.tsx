@@ -1,5 +1,6 @@
 'use client'
 
+import {track} from '@/lib/analytics'
 import Script from 'next/script'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -255,6 +256,7 @@ function Wallet({
           const settled = (ok: boolean) => {
             if (told) return
             told = true
+            track('apple_pay_result',{outcome:!detail?.tokenRecieved?.id?'no_token':ok?'confirmed':'not_confirmed'})
             sdk.updateApplePaymentStatus?.(ok ? 'success' : 'failed')
           }
           const token = detail?.tokenRecieved?.id

@@ -1,9 +1,11 @@
 
-import { getSite } from '@/lib/data'
+import {kitchenNote,requireSlot} from '@/lib/pickup-card/fulfillment'
+import { getPickupSite } from '@/lib/data'
 import { addCustomer } from '@/lib/pickup-card/add-customer'
 import { checkoutStore } from '@/lib/pickup-card/checkout-store'
 import {
   assertOrderingOpen,
+  effectivePrep,
   checkoutResponse,
   clockTime,
   currentQuote,
@@ -36,11 +38,13 @@ export async function POST(request: Request) {
         notSubmitted(error)
       }
     })()
-    const site = await getSite()
+    const site = await getPickupSite()
     const now = new Date()
-    // Every order is ASAP: ready the prep time from now, for the kitchen's note.
-    const readyAt = new Date(now.getTime() + site.pickup.prepMinutes * 60_000)
-    const when = clockTime(readyAt, site.timezone)
+    const scheduledAt=body.scheduledAt
+    const note=kitchenNote(body.kitchenNote)
+    const scheduled=typeof scheduledAt==='string'&&Number.isFinite(Date.parse(scheduledAt))?new Date(scheduledAt):null
+    const readyAt = scheduled??new Date(now.getTime() + effectivePrep(site, now) * 60_000)
+    const when = scheduled?scheduled.toLocaleString('en-US',{timeZone:site.timezone,weekday:'short',hour:'numeric',minute:'2-digit'}):clockTime(readyAt, site.timezone)
     const store = await checkoutStore()
     const ipHash = hashIp(input.clientIp, process.env.PAYLOAD_SECRET || 'dev')
     return submitCardPayment(
@@ -51,13 +55,14 @@ export async function POST(request: Request) {
         reserve: config.mode === 'clover'
           ? () => reserveCheckout(store, config.merchantId, input.phone, String(body.quoteId), input.attemptId)
           : undefined,
-        note: `Pickup for ${input.pickupName} · ${displayPhone(input.phone)} · ASAP, ready ~${when}`,
-        details: { phone: input.phone, email: input.email, readyAt: readyAt.toISOString(), ipHash },
+        note: `Pickup for ${input.pickupName} · ${displayPhone(input.phone)} · ${scheduled?'SCHEDULED':'ASAP, ready ~'} ${when}${note?' · Request: '+note:''}`,
+        details: { scheduled:Boolean(scheduled),kitchenNote:note,phone: input.phone, email: input.email, readyAt: readyAt.toISOString(), ipHash },
       },
       async () => {
         // Only a new attempt is checked against the clock and the limit; a replay returns its receipt.
         try {
-          assertOrderingOpen(site, now)
+          if(scheduledAt)requireSlot(site,now,scheduledAt)
+          else assertOrderingOpen(site, now)
           await takeSlot(store, 'pay', ipHash, now)
         } catch (error) {
           notSubmitted(error)

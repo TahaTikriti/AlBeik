@@ -28,7 +28,7 @@ type Input = {
   /** The Clover order's note for the kitchen: name, phone, ready time. */
   note?: string
   /** Shown in the admin's Web orders list; the email also goes on Clover's receipt. */
-  details?: Pick<WebOrderSummary, 'phone' | 'email' | 'readyAt' | 'ipHash'>
+  details?: Pick<WebOrderSummary, 'phone' | 'email' | 'readyAt' | 'ipHash'|'scheduled'|'kitchenNote'>
 }
 type Prepared = { orderCart: Record<string, unknown>; quote: CardQuote }
 /** Optional callback. The durable kitchen escalation is handled separately by the worker. */

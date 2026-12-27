@@ -64,6 +64,7 @@ export type MenuItemVM = {
   dealPrice: number | null
   /** Other sizes ("Half portion", "12 pieces"); empty as for price. */
   sizes: PriceOption[]
+  allergenNote?:string|null
   tags: MenuTag[]
   category: CategoryRef
   /** Already resolved through the fallback chain; empty means "hide ordering". */
@@ -125,6 +126,7 @@ export type SiteVM = {
   url: string
   logo: ImageVM | null
   showPrices: boolean
+  showCatering: boolean
   timezone: string
   /** Store-level links for the site-wide order CTA. */
   storeOrderLinks: OrderLink[]
@@ -134,7 +136,7 @@ export type SiteVM = {
   /** Null when switched off, empty or already over. */
   banner: BannerVM | null
   /** Online pickup on the website: the admin's Online ordering choice (the test copy is always on). */
-  pickup: { enabled: boolean; mode: 'preview' | 'clover' | null; prepMinutes: number; alwaysOpen: boolean }
+  pickup: { shift?: import("../hours/shift").Shift; enabled: boolean; mode: 'preview' | 'clover' | null; prepMinutes: number; alwaysOpen: boolean }
 }
 
 /** The site-wide offer / occasion banner. */

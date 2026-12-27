@@ -56,6 +56,18 @@ The script deploys the **last commit**, not uncommitted changes. It builds in a 
 
 **Rolling back:** Cloudflare dashboard → Workers & Pages → `albeik` → Deployments → pick an earlier one → Rollback. A rollback doesn't undo database migrations.
 
+## Staging: testing hours, pauses and reports
+
+The test copy normally shares the real database and takes orders at any hour, so it can't test opening hours, pauses, busy periods, special dates or the sales report. To test those:
+
+1. In Neon, make a branch of the database.
+2. In Cloudflare, make a Hyperdrive for the branch's direct address (caching off), and put its ID under `env.test.hyperdrive` in `wrangler.jsonc`. Give that copy its own R2 bucket for photos too, or don't delete photos there: they are the real site's.
+3. In `.env.cloudflare.test`, set both database addresses to the branch and add `PICKUP_STAGING=1`.
+4. Run the migrations on the branch: `DATABASE_URL="<the branch's direct address>" pnpm migrate`. `pnpm deploy:test` doesn't run them.
+5. `pnpm deploy:test`, then set Online ordering to On in the staging admin. Payments still go to the Clover sandbox.
+
+Never set `PICKUP_STAGING` while the test copy uses the real database: changing hours or pausing there would change the real site.
+
 ## Things that differ from Vercel
 
 - The build uses webpack (`next build --webpack`). Turbopack's output for drizzle-kit doesn't load on Workers.

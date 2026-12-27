@@ -1,8 +1,10 @@
+import {editsContent} from '../access/roles'
 import type { CollectionConfig } from 'payload'
 
 import { previewUrl } from '@/lib/preview'
 
-import { authenticated, publishedOrAuthenticated } from '../access'
+import { content, publishedOrAuthenticated } from '../access'
+import { dishHistory } from '../hooks/dishHistory'
 import { revalidateSite } from '../hooks/revalidateSite'
 import { priceEditable, sizesEditable } from '../fields/cloverPriced'
 import { orderUrlField } from '../fields/orderUrl'
@@ -37,9 +39,9 @@ export const MenuItems: CollectionConfig = {
   defaultSort: ['category', 'sortOrder'],
   access: {
     read: publishedOrAuthenticated,
-    create: authenticated,
-    update: authenticated,
-    delete: authenticated,
+    create: content,
+    update: content,
+    delete: content,
   },
   versions: {
     // Autosave drives live preview as the editor types.
@@ -47,7 +49,8 @@ export const MenuItems: CollectionConfig = {
     maxPerDoc: 25,
   },
   hooks: {
-    afterChange: [revalidateSite.afterChange],
+    beforeChange: [dishHistory.beforeChange],
+    afterChange: [revalidateSite.afterChange, dishHistory.afterChange],
     afterDelete: [revalidateSite.afterDelete],
   },
   endpoints: [
@@ -56,7 +59,7 @@ export const MenuItems: CollectionConfig = {
       path: '/clover-items',
       method: 'get',
       handler: async (req) => {
-        if (!req.user) return Response.json({ error: 'Log in first.' }, { status: 401 })
+        if (!editsContent(req.user)) return Response.json({ error: 'Log in first.' }, { status: 401 })
         const { shopItemList } = await import('@/lib/pickup-card/clover-prices')
         try {
           return Response.json({ items: await shopItemList() })
@@ -69,6 +72,7 @@ export const MenuItems: CollectionConfig = {
   fields: [
     { name: 'name', label: 'Dish name', type: 'text', required: true },
     slugField('name'),
+    {name:'allergenNote',type:'textarea',label:'Verified allergen information',admin:{description:'Only publish information confirmed by the kitchen. Leave blank if unknown.'}},
     { name: 'shortDescription', label: 'Description', type: 'textarea' },
     {
       name: 'category',

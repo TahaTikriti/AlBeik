@@ -74,6 +74,14 @@ export const getSite = cache(async (): Promise<SiteVM> =>
   cmsEnabled ? toSite(await getSettings(), SERVER_URL) : demoSite(SERVER_URL),
 )
 
+export async function getPickupSite(){
+  const site = await getSite()
+  if(!cmsEnabled || site.pickup.alwaysOpen)return site
+  const {readShift}=await import('../hours/operations')
+  const {shift}=await readShift(await getPayloadClient())
+  return {...site,pickup:{...site.pickup,shift}}
+}
+
 async function findItems(where: Where | null, { draft }: LoadOptions): Promise<MenuItemVM[]> {
   const [payload, settings] = await Promise.all([getPayloadClient(), getSettings()])
   const { docs } = await payload.find({

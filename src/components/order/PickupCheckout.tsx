@@ -10,6 +10,8 @@ import type { CardClient, CardQuote, CardReceipt } from '@/lib/pickup-card/types
 import { formatPrice } from '@/lib/text'
 import { copy } from '@/theme/copy'
 
+import {rememberAttempt} from './bag/repeat'
+import {Replacement} from './Replacement'
 import { useBag } from './bag/BagProvider'
 import { PickupCardFields, type TokenizePickupCard, type WalletPayment } from './PickupCardFields'
 import {
@@ -23,6 +25,8 @@ import {
   takeQuote,
   walletDetails,
 } from './bag/checkoutClient'
+import { OpeningNotice } from './OpeningNotice'
+import {PickupTime} from './PickupTime'
 import { OrderProgress } from './OrderProgress'
 import { PickupProgress } from './PickupProgress'
 
@@ -45,9 +49,13 @@ type Props = { client: CardClient; timeZone: string; place: Place }
 export function PickupCheckout({ client, timeZone, place }: Props) {
   const router = useRouter()
   const { lines, ready, dispatch, contact, openBag, subtotalCents, count, prepMinutes } = useBag()
-  const key = quoteKey(lines)
+  const [scheduledAt,setScheduledAt]=useState('')
+  const [kitchenNote,setKitchenNote]=useState('')
+  const bagKey=quoteKey(lines)
+  const key=scheduledAt?bagKey+'@'+scheduledAt:bagKey
   const [quote, setQuote] = useState<{ key: string; value: Quote } | null>(null)
-  const [quoteError, setQuoteError] = useState<{ key: string; message: string; code?: string } | null>(null)
+  const [quoteError, setQuoteError] = useState<{ key: string; error: CheckoutError } | null>(null)
+  const [checking, setChecking] = useState(false)
   const [requote, setRequote] = useState(0)
   const [details, setDetails] = useState<Details>(NO_DETAILS)
   // Details remembered from the last order show as one line, with "Change".
@@ -57,7 +65,7 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
   const [showEmail, setShowEmail] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [dropped, setDropped] = useState(0)
+  const [dropped, setDropped] = useState<{name:string;slug:string}[]>([])
   const latestLines = useRef(lines)
   useEffect(() => {
     latestLines.current = lines
@@ -104,19 +112,21 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
 
   // Price the bag whenever it changes.
   useEffect(() => {
-    if (!ready || key === '[]') return
+    if (!ready || bagKey === '[]') return
     const controller = new AbortController()
     // Priced already while the bag drawer was open: no wait. After a retry or a change found by Pay, always anew.
-    const early = requote ? null : takeQuote<Quote>(key)
+    const early = requote || scheduledAt ? null : takeQuote<Quote>(key)
     const timer = setTimeout(() => {
-      ;(early ?? postCheckout<Quote>('/quote', { lines: JSON.parse(key), ...(requote ? { fresh: true } : {}) }, controller.signal))
+      ;(early ?? postCheckout<Quote>('/quote', { lines: JSON.parse(bagKey),scheduledAt, ...(requote ? { fresh: true } : {}) }, controller.signal))
         .then((value) => {
           if (controller.signal.aborted) return
+          setChecking(false)
           setQuote({ key, value })
           setQuoteError(null)
         })
         .catch((e: CheckoutError) => {
           if (controller.signal.aborted) return
+          setChecking(false)
           track('quote_failed', {
             reason: e.code === 'closed' || e.code === 'unavailable' ? e.code : 'other',
           })
@@ -124,23 +134,28 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
           if (gone?.size) {
             // Sold out or off the menu since the bag was filled: drop just those, then re-price.
             dispatch({ type: 'replace', lines: latestLines.current.filter((_, index) => !gone.has(index)) })
-            setDropped((n) => n + gone.size)
+            const removed=latestLines.current.filter((_,index)=>gone.has(index)).map(({slug,name})=>({slug,name}))
+            setDropped(list=>list.concat(removed))
             return
           }
-          setQuoteError({ key, message: e.message, code: e.code })
+          setQuoteError({ key, error: e })
         })
     }, early ? 0 : 150)
     return () => {
       clearTimeout(timer)
       controller.abort()
     }
-  }, [key, ready, requote, dispatch])
+  }, [key, bagKey, scheduledAt, ready, requote, dispatch])
 
+  const retry = useCallback(() => {
+    setChecking(true)
+    setRequote((n) => n + 1)
+  }, [])
   const fresh = quote?.key === key && quoteError?.key !== key ? quote.value : null
   // The last quote's times stay up while a changed bag is re-priced.
   const plan = quote?.value ?? null
-  const closed = quoteError?.key === key && quoteError.code === 'closed' ? quoteError.message : null
-  const problem = quoteError?.key === key && !closed ? quoteError.message : null
+  const closed = quoteError?.key === key && quoteError.error.code === 'closed' ? quoteError.error : null
+  const problem = quoteError?.key === key && !closed ? quoteError.error.message : null
   const clock = (iso: string) =>
     new Date(iso).toLocaleTimeString('en-US', { timeZone, hour: 'numeric', minute: '2-digit' })
 
@@ -193,12 +208,13 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
           router.replace(donePath)
           return false
         }
+        if(client.mode==='clover')rememberAttempt(attemptId,latestLines.current)
         sent = true
         track('payment_submitted', { mode: client.mode })
         const receipt = await postCheckout<CardReceipt>('/pay', {
           attemptId,
           quoteId: fresh.quoteId,
-          lines: JSON.parse(key),
+          lines: JSON.parse(bagKey),scheduledAt,kitchenNote,
           pickupName: contactDetails.name,
           phone: contactDetails.phone,
           email: contactDetails.email || undefined,
@@ -239,7 +255,7 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
         }
       }
     },
-    [client.mode, details, fresh, key, router],
+    [client.mode, details, fresh, bagKey,scheduledAt,kitchenNote, router],
   )
 
   function submit(event: FormEvent) {
@@ -247,10 +263,13 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
     void pay()
   }
 
-  if (!ready) return <PickupProgress label={copy.checkout.checking} />
+  if (!ready || (lines.length && !quote && quoteError?.key !== key)) {
+    return <PickupProgress label={copy.checkout.checkingHours} />
+  }
   if (!lines.length) {
     return (
       <div className="grid justify-items-start gap-4">
+        {dropped.length>0&&<Replacement removed={dropped}/>}
         <p className="text-lg">{copy.bag.empty}</p>
         <Link href="/menu" className="btn btn-red">
           {copy.bag.emptyCta}
@@ -263,7 +282,8 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
     setDetails((current) => ({ ...current, [field]: event.target.value }))
   const input =
     'h-tap w-full rounded-control border border-white/30 bg-black px-3 text-base font-normal text-white focus-visible:border-red-text'
-  const asapLabel = plan ? copy.checkout.asapAt(clock(plan.readyAt)) : copy.checkout.asapIn(prepMinutes)
+  const pickupTime=<PickupTime value={scheduledAt} timeZone={timeZone} phone={contact.phoneHref} disabled={busy} onChange={setScheduledAt}/>
+  const asapLabel = scheduledAt?'Scheduled · '+new Date(scheduledAt).toLocaleString('en-US',{timeZone,weekday:'short',hour:'numeric',minute:'2-digit'}):plan ? copy.checkout.asapAt(clock(plan.readyAt)) : copy.checkout.asapIn(prepMinutes)
 
   const itemsOpen = showItems ?? lines.length <= 2
   const emailOpen = showEmail || Boolean(details.email)
@@ -317,20 +337,21 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
           <dt>{copy.bag.subtotalLine(count)}</dt>
           <dd>{money(fresh?.subtotalCents ?? subtotalCents)}</dd>
         </div>
-        <div className="flex justify-between">
-          <dt>{copy.checkout.tax}</dt>
-          <dd>{fresh ? money(fresh.taxCents) : <Pending />}</dd>
-        </div>
-        <div className="flex items-baseline justify-between font-display text-2xl uppercase">
-          <dt>{copy.checkout.total}</dt>
-          <dd>{fresh ? money(fresh.totalCents) : <Pending wide />}</dd>
-        </div>
+        {!closed && !problem ? (
+          <>
+            <div className="flex justify-between">
+              <dt>{copy.checkout.tax}</dt>
+              <dd>{fresh ? money(fresh.taxCents) : <Pending />}</dd>
+            </div>
+            <div className="flex items-baseline justify-between font-display text-2xl uppercase">
+              <dt>{copy.checkout.total}</dt>
+              <dd>{fresh ? money(fresh.totalCents) : <Pending wide />}</dd>
+            </div>
+          </>
+        ) : null}
       </dl>
-      {dropped ? (
-        <p role="status" className="text-small text-ink-muted">
-          {copy.bag.dropped(dropped)}
-        </p>
-      ) : null}
+      {closed ? <p className="text-small text-ink-muted">{copy.checkout.closedTotal}</p> : null}
+      {dropped.length>0&&<Replacement removed={dropped}/>}
       {problem ? (
         <div role="alert" className="grid gap-3">
           <p className="font-semibold text-red-text">{problem}</p>
@@ -352,16 +373,24 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
   if (closed) {
     return (
       <div className="grid max-w-xl gap-5">
-        <section role="status" className="grid gap-3 rounded-card border border-white/15 p-5">
-          <h2 className="font-display text-[1.4rem] uppercase tracking-[0.03em]">{copy.checkout.closedTitle}</h2>
-          <p>{closed}</p>
-          <div className="flex flex-wrap gap-2">
-            {contact.phoneHref ? (
-              <a href={contact.phoneHref} className="btn btn-red min-h-11 px-5">
-                {copy.bag.call}
-              </a>
-            ) : null}
-            <Link href="/order/delivery" className="btn btn-ghost min-h-11 px-5 text-white hover:text-black focus-visible:text-black">
+        <section className="grid gap-4 rounded-card border border-white/15 p-5">
+          <OpeningNotice error={closed} onOpen={retry} />
+          <p className="text-small">{copy.checkout.closedBag}</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Link href="/menu" className="btn btn-red min-h-12 px-3">{copy.checkout.browse}</Link>
+            <button
+              type="button"
+              disabled={checking}
+              onClick={retry}
+              className="btn btn-ghost min-h-12 px-3 text-white hover:text-black focus-visible:text-black"
+            >
+              {checking ? copy.checkout.checkingHours : copy.checkout.checkHours}
+            </button>
+          </div>
+          {pickupTime}
+          <div className="flex flex-wrap gap-x-5 text-small text-ink-muted">
+
+            <Link href="/order/delivery" className="inline-flex min-h-11 items-center underline underline-offset-4">
               {copy.bag.apps}
             </Link>
           </div>
@@ -392,6 +421,14 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
         </div>
       ) : null}
       <div className="grid min-w-0 gap-5">
+        {pickupTime}
+        <details className="rounded-card bg-charcoal p-4">
+          <summary className="cursor-pointer font-semibold">Special instructions (optional)</summary>
+          <label className="mt-3 grid gap-2 text-small">Kitchen request
+            <input className={input} value={kitchenNote} onChange={event=>setKitchenNote(event.target.value)} disabled={busy} maxLength={100} placeholder="For example, no onions"/>
+          </label>
+          <p className="mt-2 text-small text-ink-muted">Requests aren’t guaranteed. Call us about allergies before ordering.</p>
+        </details>
         {/* When and where, in two lines: the order and Pay start on the first screen. */}
         <p className="grid gap-0.5">
           <span className="text-lg font-semibold">{asapLabel}</span>
@@ -519,7 +556,7 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
             {payLabel}
           </button>
           <p className="mt-2 text-center text-[0.75rem] text-ink-muted">
-            {copy.checkout.payNote}
+            {scheduledAt?'Pay now for your selected pickup time.':copy.checkout.payNote}
           </p>
         </div>
       </aside>

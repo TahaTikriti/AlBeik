@@ -50,12 +50,27 @@ export function isTestCopy(env: NodeJS.ProcessEnv = process.env) {
   return env.CLOVER_ENV?.trim() !== 'production' && Boolean(env.CLOVER_MERCHANT_ID?.trim())
 }
 
+/**
+ * True on the test copy, unless PICKUP_STAGING=1. That setting is for a sandbox
+ * copy with its own database: it follows the admin's ordering mode, opening
+ * hours, pauses, busy periods and special dates like the real site, so they can
+ * be tested. It has no effect with CLOVER_ENV=production.
+ */
+export function ignoresAdmin(env: NodeJS.ProcessEnv = process.env) {
+  return isTestCopy(env) && env.PICKUP_STAGING?.trim() !== '1'
+}
+
+/** Whether the admin's sales report counts this copy's orders: the real shop, or a staging copy. */
+export function reportsSales(env: NodeJS.ProcessEnv = process.env) {
+  return env.CLOVER_ENV?.trim() === 'production' || (isTestCopy(env) && !ignoresAdmin(env))
+}
+
 /** How the site sells: the admin decides, except on the test copy. Null when ordering is off. */
 export function pickupMode(
   setting: OnlineOrdering | null | undefined,
   env: NodeJS.ProcessEnv = process.env,
 ): PickupMode | null {
-  if (isTestCopy(env) || setting === 'live') return 'clover'
+  if (ignoresAdmin(env) || setting === 'live') return 'clover'
   return setting === 'demo' ? 'preview' : null
 }
 

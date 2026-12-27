@@ -152,6 +152,7 @@ export interface MenuItem {
    * Used in the page URL. Leave blank to generate it from the name.
    */
   slug: string;
+  allergenNote?: string | null;
   shortDescription?: string | null;
   /**
    * The menu section this dish appears in.
@@ -309,6 +310,9 @@ export interface Testimonial {
  * via the `definition` "web-orders".
  */
 export interface WebOrder {
+  fulfillment?: string | null;
+  kitchenNote?: string | null;
+  scheduled?: boolean | null;
   id: number;
   attemptId: string;
   status: 'pending' | 'paid' | 'declined' | 'review' | 'stopped';
@@ -344,6 +348,7 @@ export interface WebOrder {
  * via the `definition` "users".
  */
 export interface User {
+  role: 'owner' | 'manager' | 'editor' | 'kitchen';
   id: number;
   /**
    * Shown in the admin, e.g. Sara.
@@ -491,6 +496,7 @@ export interface PayloadMigration {
 export interface MenuItemsSelect<T extends boolean = true> {
   name?: T;
   slug?: T;
+  allergenNote?: T;
   shortDescription?: T;
   category?: T;
   price?: T;
@@ -555,6 +561,9 @@ export interface TestimonialsSelect<T extends boolean = true> {
  * via the `definition` "web-orders_select".
  */
 export interface WebOrdersSelect<T extends boolean = true> {
+  fulfillment?: T;
+  kitchenNote?: T;
+  scheduled?: T;
   attemptId?: T;
   status?: T;
   printStatus?: T;
@@ -599,6 +608,7 @@ export interface MediaSelect<T extends boolean = true> {
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
+  role?: T;
   name?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -760,6 +770,10 @@ export interface SiteSetting {
    */
   showPrices?: boolean | null;
   /**
+   * Show catering on the website. When off, catering links redirect to the regular menu.
+   */
+  showCatering?: boolean | null;
+  /**
    * IANA time zone for opening hours.
    */
   timezone?: string | null;
@@ -909,6 +923,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   siteName?: T;
   logo?: T;
   showPrices?: T;
+  showCatering?: T;
   timezone?: T;
   onlineOrdering?: T;
   prepMinutes?: T;

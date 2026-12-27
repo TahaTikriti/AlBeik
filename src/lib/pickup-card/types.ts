@@ -34,6 +34,7 @@ export type CardOption = {
 }
 
 export type CardProduct = {
+  allergenNote?:string|null
   slug: string
   name: string
   description: string | null

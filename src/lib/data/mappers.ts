@@ -1,5 +1,5 @@
 import { completeHours, formatHours } from '@/lib/hours'
-import { isTestCopy, pickupMode } from '@/lib/pickup-card/config'
+import { ignoresAdmin, pickupMode } from '@/lib/pickup-card/config'
 import { resolveOrderLinks, type StoreOrderUrls } from '@/lib/order'
 import { parseEmphasis, plainText } from '@/lib/text'
 import type { Category, Homepage, Media, MenuItem, SiteSetting, Testimonial } from '@/payload-types'
@@ -156,6 +156,7 @@ export function toMenuItem(doc: MenuItem, ctx: ItemContext): MenuItemVM | null {
           label && typeof price === 'number' ? [{ label, price }] : [],
         )
       : [],
+    allergenNote: orNull(doc.allergenNote),
     tags: doc.tags ?? [],
     category: { slug: doc.category.slug, name: doc.category.name },
     orderLinks: resolveOrderLinks(doc, ctx.store),
@@ -279,7 +280,8 @@ export function toSocial(social: { platform: SocialPlatform; url: string }): Soc
 
 /**
  * Online ordering follows the admin's choice (off, demo, on), except on the
- * sandbox test copy, which ignores it and the opening hours (`alwaysOpen`).
+ * sandbox test copy, which ignores it and the opening hours (`alwaysOpen`)
+ * unless PICKUP_STAGING=1.
  * Demo ordering ignores the opening hours too.
  */
 export function toSite(
@@ -288,6 +290,11 @@ export function toSite(
   env: NodeJS.ProcessEnv = process.env,
 ): SiteVM {
   const mode = pickupMode(settings.onlineOrdering, env)
+  const showCatering = settings.showCatering === true
+  const banner = toBanner(settings.banner)
+  const promotesCatering = /\bcatering\b/i.test(
+    [settings.banner?.text, banner?.linkLabel, banner?.linkUrl].join(' '),
+  )
   return {
     name: settings.siteName,
     // TODO(cms): a Site settings field; the demo content sets it today.
@@ -303,13 +310,14 @@ export function toSite(
       description: orNull(settings.seo?.defaultDescription),
       ogImage: toImage(settings.seo?.ogImage),
     },
-    banner: toBanner(settings.banner),
+    showCatering,
+    banner: !showCatering && promotesCatering ? null : banner,
     pickup: {
       enabled: mode !== null,
       mode,
       prepMinutes: settings.prepMinutes ?? 20,
       // Demo charges nothing, so anyone can try it at any hour.
-      alwaysOpen: isTestCopy(env) || mode === 'preview',
+      alwaysOpen: ignoresAdmin(env) || mode === 'preview',
     },
   }
 }

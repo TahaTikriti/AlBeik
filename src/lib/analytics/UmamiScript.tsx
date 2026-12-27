@@ -3,7 +3,7 @@
 import Script from 'next/script'
 import { useEffect, useRef } from 'react'
 
-import { flushEvents, track } from './index'
+import { flushEvents, track, rememberSource } from './index'
 import { sanitizePayload } from './privacy'
 
 // Umami must find the hook before its first automatic pageview.
@@ -11,6 +11,7 @@ if (typeof window !== 'undefined') Object.assign(window, { albeikBeforeSend: san
 
 export function UmamiScript({ tag }: { tag: 'demo' | 'test' | 'live' | 'off' }) {
   const websiteId = process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID
+  useEffect(()=>{if(websiteId)rememberSource()},[websiteId])
   if (!websiteId) return null
   return (
     <Script
