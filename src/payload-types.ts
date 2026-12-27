@@ -140,7 +140,7 @@ export interface UserAuthOperations {
   };
 }
 /**
- * Every dish on the site. Open one to change its price, description or photo.
+ * Every dish on the site. Open one to change its name, description or photo.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "menu-items".
@@ -152,6 +152,9 @@ export interface MenuItem {
    * Used in the page URL. Leave blank to generate it from the name.
    */
   slug: string;
+  /**
+   * Only publish information confirmed by the kitchen. Leave blank if unknown.
+   */
   allergenNote?: string | null;
   shortDescription?: string | null;
   /**
@@ -177,7 +180,7 @@ export interface MenuItem {
       }[]
     | null;
   /**
-   * To put this dish on offer: the site shows the deal price and crosses out the normal price. Empty it to end the offer.
+   * Only works for a dish customers can't order on the website: it shows this price and crosses out the normal one. Dishes ordered online always sell at Clover's price, so announce those offers in Site settings → Offer banner.
    */
   dealPrice?: number | null;
   /**
@@ -265,8 +268,6 @@ export interface Media {
    * Describe the photo for people who can’t see it.
    */
   alt: string;
-  prefix?: string | null;
-  _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -310,18 +311,18 @@ export interface Testimonial {
  * via the `definition` "web-orders".
  */
 export interface WebOrder {
+  id: number;
   fulfillment?: string | null;
   kitchenNote?: string | null;
   scheduled?: boolean | null;
-  id: number;
   attemptId: string;
   status: 'pending' | 'paid' | 'declined' | 'review' | 'stopped';
   printStatus: 'requested' | 'unconfirmed' | 'not-requested';
-  alertAfter?: string | null;
-  alertDeliveredAt?: string | null;
-  kitchenAcknowledgedAt?: string | null;
-  recoveryAfter?: string | null;
   cleanupPending?: boolean | null;
+  recoveryAfter?: string | null;
+  kitchenAcknowledgedAt?: string | null;
+  alertDeliveredAt?: string | null;
+  alertAfter?: string | null;
   pickupName?: string | null;
   phone?: string | null;
   email?: string | null;
@@ -348,8 +349,8 @@ export interface WebOrder {
  * via the `definition` "users".
  */
 export interface User {
-  role: 'owner' | 'manager' | 'editor' | 'kitchen';
   id: number;
+  role: 'owner' | 'manager' | 'kitchen' | 'editor';
   /**
    * Shown in the admin, e.g. Sara.
    */
@@ -567,11 +568,11 @@ export interface WebOrdersSelect<T extends boolean = true> {
   attemptId?: T;
   status?: T;
   printStatus?: T;
-  alertAfter?: T;
-  alertDeliveredAt?: T;
-  kitchenAcknowledgedAt?: T;
-  recoveryAfter?: T;
   cleanupPending?: T;
+  recoveryAfter?: T;
+  kitchenAcknowledgedAt?: T;
+  alertDeliveredAt?: T;
+  alertAfter?: T;
   pickupName?: T;
   phone?: T;
   email?: T;
@@ -589,8 +590,6 @@ export interface WebOrdersSelect<T extends boolean = true> {
  */
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
-  prefix?: T;
-  _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -782,6 +781,10 @@ export interface SiteSetting {
    */
   onlineOrdering: 'off' | 'demo' | 'live';
   /**
+   * Only when switching modes, type live, demo or off. Live accepts real payments.
+   */
+  confirmMode?: string | null;
+  /**
    * Shown as the ready time. Online orders stop this many minutes before closing.
    */
   prepMinutes?: number | null;
@@ -926,6 +929,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   showCatering?: T;
   timezone?: T;
   onlineOrdering?: T;
+  confirmMode?: T;
   prepMinutes?: T;
   cloverPickupUrl?: T;
   doordashStoreUrl?: T;

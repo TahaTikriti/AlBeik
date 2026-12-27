@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { useOptionalBag } from './bag/BagProvider'
 import { openingDetails } from './opening'
+import { pollWhileVisible } from './pollWhileVisible'
 import { ui } from '../ui/classes'
 
 type Status = {
@@ -21,7 +22,6 @@ export function PickupStatus() {
   useEffect(() => {
     if (!active) return
     let cancelled = false
-    let timer: ReturnType<typeof setTimeout>
     async function load() {
       try {
         const response = await fetch('/order/pickup/availability', {
@@ -34,19 +34,18 @@ export function PickupStatus() {
       } catch {
         if (!cancelled) setStatus(null)
       }
-      if (!cancelled) timer = setTimeout(load, 60000)
     }
-    void load()
+    const stop = pollWhileVisible(load, 60000)
     return () => {
       cancelled = true
-      clearTimeout(timer)
+      stop()
     }
   }, [active])
   if (!active || !status) return null
   const opening = openingDetails(Object.assign(new Error(), { detail: status }))
   return (
     <aside className="bg-charcoal text-small">
-      <div className={ui.container + ' flex flex-wrap items-center justify-center gap-x-3 py-2'}>
+      <div className={ui.container + ' flex flex-wrap items-center justify-center gap-x-3 max-md:min-h-11 md:py-2'}>
         <strong>
           {status.open
             ? `Pickup open · about ${status.prep} min`

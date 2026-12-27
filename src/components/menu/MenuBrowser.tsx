@@ -63,23 +63,24 @@ export function MenuBrowser({ categories, showCatering }: MenuPageData & { showC
   }
   return (
     <Favorites value={{ saved, toggle }}>
-      <div className={ui.container + ' grid gap-3 py-3'}>
-        <input
-          className="min-h-tap w-full rounded-control border border-white/30 bg-charcoal px-4 text-base text-white"
-          type="search"
-          aria-label="Search the menu"
-          placeholder="Search dishes or ingredients"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-        <div className="flex flex-wrap gap-2">
+      <div className={ui.container + ' grid gap-3 py-1 md:py-3'}>
+        {/* On phones search and filters share one row that scrolls sideways, so the dishes stay high on the page. */}
+        <div className="-mx-gutter flex items-center gap-2 overflow-x-auto px-gutter py-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0">
+          <input
+            className="min-h-tap w-44 shrink-0 rounded-control border border-white/30 bg-charcoal px-4 text-base text-white md:w-full"
+            type="search"
+            aria-label="Search the menu"
+            placeholder="Search dishes"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
           {['favorites', 'vegetarian', 'vegan', 'spicy', ...(bag?.online ? ['pickup'] : [])].map(
             (key) => (
               <button
                 key={key}
                 aria-pressed={filter === key}
                 type="button"
-                className={`btn min-h-11 px-4 ${filter === key ? 'btn-red' : 'btn-ghost'}`}
+                className={`btn min-h-11 shrink-0 px-4 ${filter === key ? 'btn-red' : 'btn-ghost'}`}
                 onClick={() => setFilter(filter === key ? '' : key)}
               >
                 {key === 'pickup' ? 'Pickup menu' : key}
@@ -87,7 +88,7 @@ export function MenuBrowser({ categories, showCatering }: MenuPageData & { showC
             ),
           )}
           {bag?.ready && bag.online && !bag.count && previous.length > 0 ? (
-            <button type="button" onClick={repeat} className="btn btn-red min-h-11 px-4">
+            <button type="button" onClick={repeat} className="btn btn-red min-h-11 shrink-0 px-4">
               Order again · {previous.length} {previous.length === 1 ? 'dish' : 'dishes'}
             </button>
           ) : null}

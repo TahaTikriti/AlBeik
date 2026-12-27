@@ -1,4 +1,5 @@
 import { funnel } from '@/lib/analytics/funnel'
+import { reportsSales } from '@/lib/pickup-card/config'
 import { sql } from '@payloadcms/db-postgres'
 import { manages } from '../access/roles'
 import { DefaultTemplate } from '@payloadcms/next/templates'
@@ -17,7 +18,7 @@ const dollars = (n?: number) =>
 
 async function orders(payload: Payload, range: ReturnType<typeof reportWindow>) {
   const merchant = process.env.CLOVER_MERCHANT_ID?.trim()
-  if (!merchant || process.env.CLOVER_ENV !== 'production') return null
+  if (!merchant || !reportsSales()) return null
   const { rows } = await payload.db.drizzle.execute(sql`
     SELECT COUNT(*) FILTER (WHERE status='declined') AS declined,
       COUNT(*) FILTER (WHERE status='stopped') AS stopped,

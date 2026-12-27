@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { cloverUrls, getCardConfig, isTestCopy, pickupMode } from './config'
+import { cloverUrls, getCardConfig, ignoresAdmin, isTestCopy, pickupMode, reportsSales } from './config'
 import { CardError } from './types'
 
 const full = {
@@ -65,6 +65,33 @@ describe('isTestCopy', () => {
     expect(isTestCopy(full)).toBe(true)
     expect(isTestCopy({ ...full, CLOVER_ENV: 'production' })).toBe(false)
     expect(isTestCopy(env({}))).toBe(false)
+  })
+})
+
+describe('PICKUP_STAGING: a sandbox copy with its own database', () => {
+  const staging = { ...full, CLOVER_ENV: 'sandbox', PICKUP_STAGING: '1' }
+  const live = { ...full, CLOVER_ENV: 'production' }
+
+  it('follows the admin like the real site, still on the sandbox', () => {
+    expect(ignoresAdmin(staging)).toBe(false)
+    expect(pickupMode('live', staging)).toBe('clover')
+    expect(pickupMode('demo', staging)).toBe('preview')
+    expect(pickupMode('off', staging)).toBeNull()
+    expect(isTestCopy(staging)).toBe(true)
+    expect(getCardConfig('clover', staging)).toMatchObject({ env: 'sandbox' })
+  })
+
+  it('reports sandbox sales there, never on the ordinary test copy', () => {
+    expect(reportsSales(staging)).toBe(true)
+    expect(reportsSales(live)).toBe(true)
+    expect(reportsSales(full)).toBe(false)
+  })
+
+  it('changes nothing on the real site, and only 1 turns it on', () => {
+    expect(ignoresAdmin({ ...live, PICKUP_STAGING: '1' })).toBe(false)
+    expect(getCardConfig('clover', { ...live, PICKUP_STAGING: '1' })).toMatchObject({ env: 'production' })
+    expect(ignoresAdmin({ ...full, PICKUP_STAGING: '' })).toBe(true)
+    expect(ignoresAdmin({ ...full, PICKUP_STAGING: '0' })).toBe(true)
   })
 })
 

@@ -15,7 +15,7 @@ Local baseline on the combined branch — 294 passed, 5 skipped, ESLint clean. T
 
 ## Resume here
 
-All four branches are implemented. **Next step — isolated staging for #6 and #7.** Use a separate database, sandbox merchant and test analytics property. Never use the shared production database for this checklist. Record the commit, tester and evidence as each gate passes.
+All four branches are implemented. **Next step — isolated staging for #6 and #7.** Use a separate database, sandbox merchant and test analytics property. Set `PICKUP_STAGING=1` there, or the sandbox copy ignores hours, pauses and special dates and shows no sales report (steps in docs/cloudflare.md). Never use the shared production database for this checklist. Record the commit, tester and evidence as each gate passes.
 
 - [ ] [#6 Closed checkout](https://github.com/TahaTikriti/AlBeik/pull/6) — test before opening, at opening and at cutoff on an iPhone. No endless totals.
 - [ ] [#7 Shift controls](https://github.com/TahaTikriti/AlBeik/pull/7) — migrate, verify roles and timed changes below.

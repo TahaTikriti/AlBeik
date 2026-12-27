@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
+import { pollWhileVisible } from './pollWhileVisible'
 type Props = {
   value: string
   onChange: (value: string) => void
@@ -21,11 +22,10 @@ export function PickupTime({ value, onChange, timeZone, phone, disabled }: Props
         /* The server still checks the selected time at payment. */
       }
     }
-    void refresh()
-    const timer = setInterval(refresh, 60000)
+    const stop = pollWhileVisible(refresh, 60000)
     return () => {
       stopped = true
-      clearInterval(timer)
+      stop()
     }
   }, [])
   return (

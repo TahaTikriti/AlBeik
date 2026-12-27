@@ -110,6 +110,12 @@ describe('site view model with online pickup', () => {
     expect(ordering('off', sandbox)).toEqual({ enabled: true, mode: 'clover', prepMinutes: 25, alwaysOpen: true })
   })
 
+  it('follows hours and the admin on a staging copy', () => {
+    const staging = { ...sandbox, PICKUP_STAGING: '1' }
+    expect(ordering('live', staging)).toEqual({ enabled: true, mode: 'clover', prepMinutes: 25, alwaysOpen: false })
+    expect(ordering('off', staging)).toMatchObject({ enabled: false, mode: null })
+  })
+
   it('defaults prep time to 20 minutes', () => {
     expect(
       toSite({ ...settings, prepMinutes: null } as SiteSetting, 'https://x.test', real).pickup

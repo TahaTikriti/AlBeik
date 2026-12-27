@@ -1,10 +1,10 @@
-import {audit} from '@/lib/hours/operations'
 import {editsContent} from '../access/roles'
 import type { CollectionConfig } from 'payload'
 
 import { previewUrl } from '@/lib/preview'
 
 import { content, publishedOrAuthenticated } from '../access'
+import { dishHistory } from '../hooks/dishHistory'
 import { revalidateSite } from '../hooks/revalidateSite'
 import { priceEditable, sizesEditable } from '../fields/cloverPriced'
 import { orderUrlField } from '../fields/orderUrl'
@@ -49,12 +49,8 @@ export const MenuItems: CollectionConfig = {
     maxPerDoc: 25,
   },
   hooks: {
-    afterChange: [revalidateSite.afterChange,async({doc,previousDoc,req})=>{
-      if(req.user && doc._status!=='draft'){
-       const changes=['price','comboPrice','sizes','dealPrice','available','pickupOptions'].filter(k=>JSON.stringify(previousDoc?.[k])!==JSON.stringify(doc[k]))
-       if(changes.length)await audit(req.payload,req.user.id,doc.name+' · '+changes.join(', '))
-      }
-    }],
+    beforeChange: [dishHistory.beforeChange],
+    afterChange: [revalidateSite.afterChange, dishHistory.afterChange],
     afterDelete: [revalidateSite.afterDelete],
   },
   endpoints: [
