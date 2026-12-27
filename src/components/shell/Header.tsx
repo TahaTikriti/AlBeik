@@ -37,7 +37,7 @@ export function Header({ site }: { site: SiteVM }) {
           ))}
         </p>
         <nav aria-label={copy.nav.label} className="ms-auto">
-          <NavLinks />
+          <NavLinks showCatering={site.showCatering} />
         </nav>
         {/* "Order now" unfolds both journeys (phones have them in the bottom bar). */}
         <div className="hidden items-center gap-2 md:flex">

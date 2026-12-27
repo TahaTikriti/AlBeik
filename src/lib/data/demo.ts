@@ -12,7 +12,7 @@ import { slugify } from '@/lib/text'
 import * as catering from '@/seed/catering'
 import * as content from '@/seed/content'
 
-import { toBanner, toLocation, toRichLine, toSocial, toTelHref } from './mappers'
+import { toLocation, toRichLine, toSocial, toTelHref } from './mappers'
 import { pairings } from './pairings'
 import type {
   AboutPageData,
@@ -94,12 +94,13 @@ export function demoSite(url: string): SiteVM {
     url,
     logo: null,
     showPrices: true,
+    showCatering: false,
     timezone: 'America/Chicago',
     storeOrderLinks: storeLinks,
     locations: [toLocation(content.siteSettings.location)],
     socials: content.socials.map(toSocial),
     seo: { description: content.siteSettings.defaultDescription, ogImage: null },
-    banner: toBanner(content.banner),
+    banner: null,
     // On a developer's machine the demo checkout takes orders at any hour.
     pickup: { enabled: demoPickup, mode: demoPickup ? 'preview' : null, prepMinutes: 20, alwaysOpen: process.env.NODE_ENV === 'development' },
   }

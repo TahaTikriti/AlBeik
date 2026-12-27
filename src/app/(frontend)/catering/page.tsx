@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { redirect } from 'next/navigation'
 
 import { getCateringPageData, getSite } from '@/lib/data'
 import { pageMetadata } from '@/lib/seo/metadata'
@@ -7,6 +8,7 @@ import { CateringView } from '@/views/CateringView'
 
 export async function generateMetadata(): Promise<Metadata> {
   const site = await getSite()
+  if (!site.showCatering) return {}
   return pageMetadata(site, {
     absoluteTitle: copy.seo.cateringTitle(site.name),
     description: copy.seo.cateringDescription(site.name),
@@ -15,6 +17,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function CateringPage() {
-  const [site, data] = await Promise.all([getSite(), getCateringPageData()])
+  const site = await getSite()
+  if (!site.showCatering) redirect('/menu')
+  const data = await getCateringPageData()
   return <CateringView {...data} location={site.locations[0] ?? null} />
 }

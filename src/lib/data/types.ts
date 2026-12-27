@@ -125,6 +125,7 @@ export type SiteVM = {
   url: string
   logo: ImageVM | null
   showPrices: boolean
+  showCatering: boolean
   timezone: string
   /** Store-level links for the site-wide order CTA. */
   storeOrderLinks: OrderLink[]
