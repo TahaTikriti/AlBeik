@@ -1,4 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
+import {manages} from '../access/roles'
 import { DefaultTemplate } from '@payloadcms/next/templates'
 import { Gutter } from '@payloadcms/ui'
 import Link from 'next/link'
@@ -64,6 +65,7 @@ export async function AnalyticsView({
   searchParams,
 }: AdminViewServerProps) {
   const { req, permissions, visibleEntities, locale } = initPageResult
+  if(req.user&&!manages(req.user))redirect('/admin')
   if (!req.user) redirect('/admin/login?redirect=%2Fadmin%2Fanalytics')
   const range = reportWindow((await searchParams)?.days)
   const liveOnly = (await searchParams)?.mode === 'live'

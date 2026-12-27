@@ -13,6 +13,8 @@ import * as migration_20261127_161302_online_pickup from './20261127_161302_onli
 import * as migration_20261206_145342_online_ordering from './20261206_145342_online_ordering';
 import * as migration_20261207_163711_goes_well_with from './20261207_163711_goes_well_with';
 
+import * as migration_20261227_110000_shift from './20261227_110000_shift';
+
 export const migrations = [
   {
     up: migration_20261013_164028_initial.up,
@@ -83,5 +85,10 @@ export const migrations = [
     up: migration_20261225_090000_pickup_recovery.up,
     down: migration_20261225_090000_pickup_recovery.down,
     name: '20261225_090000_pickup_recovery',
+  },
+  {
+    up: migration_20261227_110000_shift.up,
+    down: migration_20261227_110000_shift.down,
+    name: '20261227_110000_shift',
   },
 ];

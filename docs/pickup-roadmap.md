@@ -1,0 +1,17 @@
+# Pickup rollout through P2
+
+Review and merge in order. The stack starts with #6 (closed checkout). Catering #5 is separate. Rebase later branches if squashing. Apply migrations on staging before deploying each change. Keep online scheduling off. No production rollout or payment test is implied by a passing unit test.
+
+| Order | Branch | What to verify |
+|---|---|---|
+| 1 | codex/shift-controls | P0 pause, busy period, exceptions, mode confirmation, menu and service health. P1 roles and audit. P2 mobile controls. |
+| 2 | codex/menu-tools | P0 early availability, missing links, editing. P1 search, dietary information, recovery and repeat orders. P2 favorites. |
+| 3 | codex/pickup-insights | P1 paid orders, item demand, conversion, decline and closure reporting. |
+| 4 | codex/kitchen-flow | P1 staff board and customer tracking. P2 kitchen notes. Scheduling stays phone-only by default. |
+
+## Resume here
+
+Implement and stage-test the first branch. Record evidence per branch below. Stop before production deployment.
+
+### Shift controls implemented
+Run 20261227_110000_shift before starting this version. Current admins keep owner access. New accounts default to editor. Owners manage accounts. Managers control pickup, content and reports. Editors manage public content. Kitchen staff handle orders. Verify with separate logins on staging, including forbidden direct requests. Confirm live/demo/off by typing the new mode. Test pause, expiry, 15 extra prep minutes and a dated pickup closure in Kansas City time. Check that a paid order remains visible. Health distinguishes configured credentials from a verified payment. The manual catalog probe reads only. Audit covers staff changes to prices, availability, site settings and shift controls.

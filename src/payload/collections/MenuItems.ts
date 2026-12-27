@@ -1,8 +1,10 @@
+import {audit} from '@/lib/hours/operations'
+import {editsContent} from '../access/roles'
 import type { CollectionConfig } from 'payload'
 
 import { previewUrl } from '@/lib/preview'
 
-import { authenticated, publishedOrAuthenticated } from '../access'
+import { content, publishedOrAuthenticated } from '../access'
 import { revalidateSite } from '../hooks/revalidateSite'
 import { priceEditable, sizesEditable } from '../fields/cloverPriced'
 import { orderUrlField } from '../fields/orderUrl'
@@ -37,9 +39,9 @@ export const MenuItems: CollectionConfig = {
   defaultSort: ['category', 'sortOrder'],
   access: {
     read: publishedOrAuthenticated,
-    create: authenticated,
-    update: authenticated,
-    delete: authenticated,
+    create: content,
+    update: content,
+    delete: content,
   },
   versions: {
     // Autosave drives live preview as the editor types.
@@ -47,7 +49,12 @@ export const MenuItems: CollectionConfig = {
     maxPerDoc: 25,
   },
   hooks: {
-    afterChange: [revalidateSite.afterChange],
+    afterChange: [revalidateSite.afterChange,async({doc,previousDoc,req})=>{
+      if(req.user && doc._status!=='draft'){
+       const changes=['price','comboPrice','sizes','dealPrice','available','pickupOptions'].filter(k=>JSON.stringify(previousDoc?.[k])!==JSON.stringify(doc[k]))
+       if(changes.length)await audit(req.payload,req.user.id,doc.name+' · '+changes.join(', '))
+      }
+    }],
     afterDelete: [revalidateSite.afterDelete],
   },
   endpoints: [
@@ -56,7 +63,7 @@ export const MenuItems: CollectionConfig = {
       path: '/clover-items',
       method: 'get',
       handler: async (req) => {
-        if (!req.user) return Response.json({ error: 'Log in first.' }, { status: 401 })
+        if (!editsContent(req.user)) return Response.json({ error: 'Log in first.' }, { status: 401 })
         const { shopItemList } = await import('@/lib/pickup-card/clover-prices')
         try {
           return Response.json({ items: await shopItemList() })

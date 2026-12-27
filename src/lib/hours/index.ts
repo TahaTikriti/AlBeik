@@ -135,6 +135,7 @@ export function pickupWindow(
   timeZone: string,
   prepMinutes: number,
   now: Date,
+  exceptions: import('./shift').Exception[] = [],
 ): PickupWindow {
   const today = zonedParts(now, timeZone)
   const base = Date.UTC(today.year, today.month - 1, today.day)
@@ -144,18 +145,24 @@ export function pickupWindow(
     const date = new Date(base + offset * 86_400_000)
     const [y, m, d] = [date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate()]
     const day = DAYS[(date.getUTCDay() + 6) % 7]!
-    for (const row of hours) {
+    const exception = exceptions.find((row) => row.date === date.toISOString().slice(0, 10))
+    const shifts = exception ? (exception.opens ? [{ ...exception, days: [day] }] : []) : hours
+    for (const row of shifts) {
       if (!row.days.includes(day)) continue
       const openAt = zonedInstant(y, m, d, row.opens, timeZone)
       const nextDay = row.closes <= row.opens ? new Date(Date.UTC(y, m - 1, d + 1)) : date
+      const truncate =
+        nextDay !== date &&
+        exceptions.some((row) => row.date === nextDay.toISOString().slice(0, 10))
       const closeAt = zonedInstant(
         nextDay.getUTCFullYear(),
         nextDay.getUTCMonth() + 1,
         nextDay.getUTCDate(),
-        row.closes,
+        truncate ? '00:00' : row.closes,
         timeZone,
       )
       const lastOrderAt = new Date(closeAt.getTime() - prepMinutes * 60_000)
+      if (lastOrderAt < openAt) continue
       if (now >= openAt && now <= lastOrderAt) return { open: true, lastOrderAt }
       if (openAt > now && (!opensAt || openAt < opensAt)) opensAt = openAt
     }

@@ -344,6 +344,7 @@ export interface WebOrder {
  * via the `definition` "users".
  */
 export interface User {
+  role: 'owner' | 'manager' | 'editor' | 'kitchen';
   id: number;
   /**
    * Shown in the admin, e.g. Sara.
@@ -599,6 +600,7 @@ export interface MediaSelect<T extends boolean = true> {
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
+  role?: T;
   name?: T;
   updatedAt?: T;
   createdAt?: T;

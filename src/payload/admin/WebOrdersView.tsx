@@ -1,3 +1,4 @@
+import {handlesOrders} from '../access/roles'
 import { DefaultTemplate } from '@payloadcms/next/templates'
 import { Gutter } from '@payloadcms/ui'
 import { redirect } from 'next/navigation'
@@ -9,6 +10,7 @@ import './dashboard.scss'
 /** /admin/web-orders: today's website orders, live, for the counter or the kitchen tablet. */
 export async function WebOrdersView({ initPageResult, params, searchParams }: AdminViewServerProps) {
   const { req, permissions, visibleEntities, locale } = initPageResult
+  if(req.user&&!handlesOrders(req.user))redirect('/admin')
   // Custom admin views are public unless they say otherwise.
   if (!req.user) redirect('/admin/login?redirect=%2Fadmin%2Fweb-orders')
   const settings = await req.payload.findGlobal({ slug: 'site-settings', depth: 0 })

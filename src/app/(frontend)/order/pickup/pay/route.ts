@@ -1,9 +1,10 @@
 
-import { getSite } from '@/lib/data'
+import { getPickupSite } from '@/lib/data'
 import { addCustomer } from '@/lib/pickup-card/add-customer'
 import { checkoutStore } from '@/lib/pickup-card/checkout-store'
 import {
   assertOrderingOpen,
+  effectivePrep,
   checkoutResponse,
   clockTime,
   currentQuote,
@@ -36,10 +37,10 @@ export async function POST(request: Request) {
         notSubmitted(error)
       }
     })()
-    const site = await getSite()
+    const site = await getPickupSite()
     const now = new Date()
     // Every order is ASAP: ready the prep time from now, for the kitchen's note.
-    const readyAt = new Date(now.getTime() + site.pickup.prepMinutes * 60_000)
+    const readyAt = new Date(now.getTime() + effectivePrep(site, now) * 60_000)
     const when = clockTime(readyAt, site.timezone)
     const store = await checkoutStore()
     const ipHash = hashIp(input.clientIp, process.env.PAYLOAD_SECRET || 'dev')

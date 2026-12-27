@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
-import { anyone, authenticated } from '../access'
+import { anyone, content } from '../access'
 import { revalidateSite } from '../hooks/revalidateSite'
 import { slugField } from '../fields/slug'
 import { sortOrderField } from '../fields/sortOrder'
@@ -17,9 +17,9 @@ export const Categories: CollectionConfig = {
   defaultSort: 'sortOrder',
   access: {
     read: anyone,
-    create: authenticated,
-    update: authenticated,
-    delete: authenticated,
+    create: content,
+    update: content,
+    delete: content,
   },
   hooks: {
     afterChange: [revalidateSite.afterChange],

@@ -2,7 +2,7 @@ import type { GlobalConfig } from 'payload'
 
 import { previewUrl } from '@/lib/preview'
 
-import { authenticated, publishedOrAuthenticated } from '../access'
+import { content, publishedOrAuthenticated } from '../access'
 import { revalidateSite } from '../hooks/revalidateSite'
 import { emphasisTextField } from '../fields/emphasisText'
 
@@ -14,7 +14,7 @@ export const Homepage: GlobalConfig = {
     livePreview: { url: () => previewUrl('/') },
     preview: () => previewUrl('/'),
   },
-  access: { read: publishedOrAuthenticated, update: authenticated },
+  access: { read: publishedOrAuthenticated, update: content },
   versions: {
     drafts: { autosave: { interval: 400 } },
     max: 25,

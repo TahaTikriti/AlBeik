@@ -134,7 +134,7 @@ export type SiteVM = {
   /** Null when switched off, empty or already over. */
   banner: BannerVM | null
   /** Online pickup on the website: the admin's Online ordering choice (the test copy is always on). */
-  pickup: { enabled: boolean; mode: 'preview' | 'clover' | null; prepMinutes: number; alwaysOpen: boolean }
+  pickup: { shift?: import("../hours/shift").Shift; enabled: boolean; mode: 'preview' | 'clover' | null; prepMinutes: number; alwaysOpen: boolean }
 }
 
 /** The site-wide offer / occasion banner. */

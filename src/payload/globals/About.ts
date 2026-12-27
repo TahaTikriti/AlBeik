@@ -12,7 +12,7 @@ import {
 } from '@payloadcms/richtext-lexical'
 import type { GlobalConfig } from 'payload'
 
-import { anyone, authenticated } from '../access'
+import { anyone, content } from '../access'
 import { revalidateSite } from '../hooks/revalidateSite'
 import { emphasisTextField } from '../fields/emphasisText'
 
@@ -34,7 +34,7 @@ export const About: GlobalConfig = {
   slug: 'about',
   label: 'About page',
   admin: { group: 'Website' },
-  access: { read: anyone, update: authenticated },
+  access: { read: anyone, update: content },
   hooks: {
     afterChange: [revalidateSite.globalAfterChange],
   },
