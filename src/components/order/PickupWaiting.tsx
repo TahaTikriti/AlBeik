@@ -50,7 +50,7 @@ export function PickupWaiting({ timeZone, place }: { timeZone: string; place: Pi
         const receipt = await postCheckout<CardReceipt>('/status', { attemptId, ...(abandon ? { abandon } : {}) })
         if (cancelled) return
         setStatus({ kind: 'receipt', receipt })
-        if (receipt.status === 'review' || receipt.status === 'declined') {
+        if (receipt.status === 'review' || receipt.status === 'declined' || receipt.status==='paid') {
           trackOutcome(receipt.status, attemptId)
         }
         if (receipt.status !== 'pending') {

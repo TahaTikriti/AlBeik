@@ -18,3 +18,6 @@ Run 20261227_110000_shift before starting this version. Current admins keep owne
 
 ### Customer menu implemented
 Run 20261227_120000_dish_notes. Enter verified allergen text in Dishes, never infer it from tags. Test search with “shawerma”, device favorites, sold-out removal and replacements, cancel and save an edit, and order again after a successful sandbox payment. Repeats use current prices and require explicit checkout. The schedule CTA calls the shop.
+
+### Reports implemented
+On the free plan use Umami Events for pickup_funnel (stage), pickup_blocked (reason), apple_pay_result (outcome), pickup_paid (channel). No customer identifiers, notes or search terms are sent. Apple Pay reports sheet callbacks, not failures before a callback or confirmed bank declines. The ordered funnel counts each step once per tab, excludes skipped steps, and is not an exact abandonment cohort. Source is the first coarse referrer or campaign observed in a tab. Compare sales to Clover using paid orders, not client events. Check 24h, 7d and 30d views. API rankings are limited to returned rows.

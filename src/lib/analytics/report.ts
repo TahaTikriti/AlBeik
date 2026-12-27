@@ -58,25 +58,43 @@ export async function trafficReport(
     read('event-data/values', { event, propertyName })
       .then(ranks)
       .catch(() => null)
-  const [stats, events, sources, devices, pages, views, adds, placements, channels, campaigns] =
-    await Promise.all([
-      read('stats')
-        .then((data) => ({
-          visitors: metric(data.visitors),
-          pageviews: metric(data.pageviews),
-          visits: metric(data.visits),
-        }))
-        .catch(() => null),
-      ranked('event'),
-      ranked('referrer'),
-      ranked('device'),
-      ranked('path'),
-      values('dish_view', 'item'),
-      values('add_to_bag', 'item'),
-      values('order_click', 'placement'),
-      values('order_click', 'platform'),
-      ranked('utmSource'),
-    ])
+  const [
+    stats,
+    events,
+    sources,
+    devices,
+    pages,
+    views,
+    adds,
+    placements,
+    channels,
+    campaigns,
+    stages,
+    saleSources,
+    blocks,
+    wallet,
+  ] = await Promise.all([
+    read('stats')
+      .then((data) => ({
+        visitors: metric(data.visitors),
+        pageviews: metric(data.pageviews),
+        visits: metric(data.visits),
+      }))
+      .catch(() => null),
+    ranked('event'),
+    ranked('referrer'),
+    ranked('device'),
+    ranked('path'),
+    values('dish_view', 'item'),
+    values('add_to_bag', 'item'),
+    values('order_click', 'placement'),
+    values('order_click', 'platform'),
+    ranked('utmSource'),
+    values('pickup_funnel', 'stage'),
+    values('pickup_paid', 'channel'),
+    values('pickup_blocked', 'reason'),
+    values('apple_pay_result', 'outcome'),
+  ])
   return {
     state: 'connected' as const,
     stats,
@@ -89,5 +107,9 @@ export async function trafficReport(
     placements,
     channels,
     campaigns,
+    stages,
+    saleSources,
+    blocks,
+    wallet,
   }
 }

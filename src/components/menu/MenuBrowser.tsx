@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect, useMemo } from 'react'
 import type { MenuPageData } from '@/lib/data/types'
+import {stage} from '@/lib/analytics'
 import { ui } from '../ui/classes'
 import { useOptionalBag } from '../order/bag/BagProvider'
 import { lastOrder, refreshOrder } from '../order/bag/repeat'
@@ -21,6 +22,7 @@ export function MenuBrowser({ categories }: MenuPageData) {
   const [message, setMessage] = useState('')
   useEffect(() => {
     const timer = setTimeout(() => {
+      stage('menu')
       setPrevious(lastOrder())
       try {
         const slugs = JSON.parse(localStorage.getItem(savedKey) ?? '[]')
