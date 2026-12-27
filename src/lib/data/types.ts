@@ -64,6 +64,7 @@ export type MenuItemVM = {
   dealPrice: number | null
   /** Other sizes ("Half portion", "12 pieces"); empty as for price. */
   sizes: PriceOption[]
+  allergenNote?:string|null
   tags: MenuTag[]
   category: CategoryRef
   /** Already resolved through the fallback chain; empty means "hide ordering". */

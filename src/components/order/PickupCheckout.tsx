@@ -10,6 +10,8 @@ import type { CardClient, CardQuote, CardReceipt } from '@/lib/pickup-card/types
 import { formatPrice } from '@/lib/text'
 import { copy } from '@/theme/copy'
 
+import {rememberAttempt} from './bag/repeat'
+import {Replacement} from './Replacement'
 import { useBag } from './bag/BagProvider'
 import { PickupCardFields, type TokenizePickupCard, type WalletPayment } from './PickupCardFields'
 import {
@@ -59,7 +61,7 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
   const [showEmail, setShowEmail] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [dropped, setDropped] = useState(0)
+  const [dropped, setDropped] = useState<{name:string;slug:string}[]>([])
   const latestLines = useRef(lines)
   useEffect(() => {
     latestLines.current = lines
@@ -128,7 +130,8 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
           if (gone?.size) {
             // Sold out or off the menu since the bag was filled: drop just those, then re-price.
             dispatch({ type: 'replace', lines: latestLines.current.filter((_, index) => !gone.has(index)) })
-            setDropped((n) => n + gone.size)
+            const removed=latestLines.current.filter((_,index)=>gone.has(index)).map(({slug,name})=>({slug,name}))
+            setDropped(list=>list.concat(removed))
             return
           }
           setQuoteError({ key, error: e })
@@ -201,6 +204,7 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
           router.replace(donePath)
           return false
         }
+        if(client.mode==='clover')rememberAttempt(attemptId,latestLines.current)
         sent = true
         track('payment_submitted', { mode: client.mode })
         const receipt = await postCheckout<CardReceipt>('/pay', {
@@ -261,6 +265,7 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
   if (!lines.length) {
     return (
       <div className="grid justify-items-start gap-4">
+        {dropped.length>0&&<Replacement removed={dropped}/>}
         <p className="text-lg">{copy.bag.empty}</p>
         <Link href="/menu" className="btn btn-red">
           {copy.bag.emptyCta}
@@ -341,11 +346,7 @@ export function PickupCheckout({ client, timeZone, place }: Props) {
         ) : null}
       </dl>
       {closed ? <p className="text-small text-ink-muted">{copy.checkout.closedTotal}</p> : null}
-      {dropped ? (
-        <p role="status" className="text-small text-ink-muted">
-          {copy.bag.dropped(dropped)}
-        </p>
-      ) : null}
+      {dropped.length>0&&<Replacement removed={dropped}/>}
       {problem ? (
         <div role="alert" className="grid gap-3">
           <p className="font-semibold text-red-text">{problem}</p>

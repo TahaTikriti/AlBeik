@@ -1,7 +1,6 @@
 import Link from 'next/link'
 
-import { CategoryNav } from '@/components/menu/CategoryNav'
-import { MenuSection } from '@/components/menu/MenuSection'
+import { MenuBrowser } from '@/components/menu/MenuBrowser'
 import { Emphasis } from '@/components/ui/Emphasis'
 import { PunchLine } from '@/components/ui/PunchLine'
 import { ui } from '@/components/ui/classes'
@@ -34,11 +33,8 @@ export function MenuView({ categories, location }: Props) {
       </div>
       {categories.length ? (
         <>
-          <CategoryNav categories={categories.map(({ slug, name }) => ({ slug, name }))} />
-          <div className={`${ui.container} grid gap-14 pt-5 pb-section md:gap-24 md:pt-12`}>
-            {categories.map((category, i) => (
-              <MenuSection key={category.id} category={category} preloadFirst={i === 0} />
-            ))}
+          <MenuBrowser categories={categories} />
+          <div className={ui.container+' pb-section'}>
             {/* After the dishes: the halal answer, and where the big orders go. */}
             <aside className="grid gap-4 md:grid-cols-2">
               <div className="grid content-start gap-3 rounded-card bg-surface-raised p-6 md:p-8">

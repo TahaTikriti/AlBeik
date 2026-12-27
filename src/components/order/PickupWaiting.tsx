@@ -8,6 +8,7 @@ import { trackOutcome } from '@/lib/analytics'
 import type { CardReceipt } from '@/lib/pickup-card/types'
 import { copy } from '@/theme/copy'
 
+import {rememberPaid} from './bag/repeat'
 import { useBag } from './bag/BagProvider'
 import { attempts, type CheckoutError, checkoutPath, postCheckout } from './bag/checkoutClient'
 import { OrderProgress } from './OrderProgress'
@@ -94,6 +95,7 @@ export function PickupWaiting({ timeZone, place }: { timeZone: string; place: Pi
   useEffect(() => {
     if (receipt?.status === 'paid' && !cleared.current) {
       cleared.current = true
+      rememberPaid(attempts.last())
       dispatch({ type: 'clear' })
       try {
         navigator.vibrate?.(60)

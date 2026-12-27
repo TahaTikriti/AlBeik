@@ -95,6 +95,7 @@ export function ItemView({ item, pairs }: ItemPageData) {
           ) : null}
 
           <div className={`grid content-start gap-5 ${two}`}>
+            {item.allergenNote && <p>Allergens · {item.allergenNote}</p>}
             {item.description ? (
               <p className="max-w-[40ch] text-xl leading-snug">{item.description}</p>
             ) : null}

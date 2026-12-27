@@ -15,6 +15,8 @@ import * as migration_20261207_163711_goes_well_with from './20261207_163711_goe
 
 import * as migration_20261227_110000_shift from './20261227_110000_shift';
 
+import * as migration_20261227_120000_dish_notes from './20261227_120000_dish_notes';
+
 export const migrations = [
   {
     up: migration_20261013_164028_initial.up,
@@ -90,5 +92,10 @@ export const migrations = [
     up: migration_20261227_110000_shift.up,
     down: migration_20261227_110000_shift.down,
     name: '20261227_110000_shift',
+  },
+  {
+    up: migration_20261227_120000_dish_notes.up,
+    down: migration_20261227_120000_dish_notes.down,
+    name: '20261227_120000_dish_notes',
   },
 ];

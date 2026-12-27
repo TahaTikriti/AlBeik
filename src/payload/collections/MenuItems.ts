@@ -76,6 +76,7 @@ export const MenuItems: CollectionConfig = {
   fields: [
     { name: 'name', label: 'Dish name', type: 'text', required: true },
     slugField('name'),
+    {name:'allergenNote',type:'textarea',label:'Verified allergen information',admin:{description:'Only publish information confirmed by the kitchen. Leave blank if unknown.'}},
     { name: 'shortDescription', label: 'Description', type: 'textarea' },
     {
       name: 'category',

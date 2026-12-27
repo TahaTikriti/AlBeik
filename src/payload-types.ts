@@ -152,6 +152,7 @@ export interface MenuItem {
    * Used in the page URL. Leave blank to generate it from the name.
    */
   slug: string;
+  allergenNote?: string | null;
   shortDescription?: string | null;
   /**
    * The menu section this dish appears in.
@@ -492,6 +493,7 @@ export interface PayloadMigration {
 export interface MenuItemsSelect<T extends boolean = true> {
   name?: T;
   slug?: T;
+  allergenNote?: T;
   shortDescription?: T;
   category?: T;
   price?: T;

@@ -61,3 +61,11 @@ describe('bagSubtotal', () => {
     expect(bagSubtotal([line({ quantity: 2 }), line({ unitCents: 500 })])).toBe(3948)
   })
 })
+
+it('updates one selected row and rejects stale edits after another tab changes it',()=>{
+ const original=line()
+ const next=line({modifierIds:['GARLIC'],modifierNames:['Garlic']})
+ const action={type:'edit' as const,index:0,original,line:next}
+ expect(bagReducer([original],action)).toEqual([next])
+ expect(bagReducer([line({quantity:3})],action)).toEqual([line({quantity:3})])
+})

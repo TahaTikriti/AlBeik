@@ -156,6 +156,7 @@ export function toMenuItem(doc: MenuItem, ctx: ItemContext): MenuItemVM | null {
           label && typeof price === 'number' ? [{ label, price }] : [],
         )
       : [],
+    allergenNote: orNull(doc.allergenNote),
     tags: doc.tags ?? [],
     category: { slug: doc.category.slug, name: doc.category.name },
     orderLinks: resolveOrderLinks(doc, ctx.store),

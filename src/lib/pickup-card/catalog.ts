@@ -254,7 +254,7 @@ export async function loadCardProducts(
       return option ? [option] : []
     })
     return options.length
-      ? [{ slug: link.slug, name: item.name, description: item.description, image: item.image, section: item.category.slug, options }]
+      ? [{ slug: link.slug, name: item.name, description: item.description, allergenNote:item.allergenNote, image: item.image, section: item.category.slug, options }]
       : []
   })
 }

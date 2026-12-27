@@ -13,6 +13,7 @@ export type BagLine = CardLine & {
 }
 
 export type BagAction =
+  | {type:'edit';index:number;original:BagLine;line:BagLine}
   | { type: 'add'; line: BagLine }
   | { type: 'quantity'; index: number; quantity: number }
   | { type: 'remove'; index: number }
@@ -30,6 +31,10 @@ const sameLine = (a: CardLine, b: CardLine) =>
 
 export function bagReducer(state: BagLine[], action: BagAction): BagLine[] {
   switch (action.type) {
+    case 'edit': {
+      if(state[action.index]!==action.original)return state
+      return state.map((line,i)=>i===action.index?{...action.line,quantity:Math.max(1,clamp(action.line.quantity))}:line)
+    }
     case 'add': {
       const index = state.findIndex((line) => sameLine(line, action.line))
       if (index === -1)

@@ -16,11 +16,13 @@ import { Img } from '../../ui/Img'
 import { useBag } from './BagProvider'
 import { chosenModifiers, firstMissing, type Picks, startingPicks, togglePick, unitPrice } from './choices'
 import { loadProducts, useProducts } from './products'
+import {restoreChoices} from './repeat'
 import { Stepper } from './Stepper'
 
 const money = (cents: number) => formatPrice(cents / 100)
 
 export type AddItem = {
+  edit?:{index:number;line:import('./bag').BagLine}
   slug: string
   name: string
   image?: ImageVM | null
@@ -44,12 +46,13 @@ export default function AddSheet({ item, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const added = useRef(false)
   const titleId = useId()
-  const { dispatch, contact, notify } = useBag()
+  const {edit}=item
+  const { lines, dispatch, contact, notify } = useBag()
   const { status, products } = useProducts()
   const product = products.get(item.slug) ?? null
-  const [optionId, setOptionId] = useState<string | null>(null)
+  const [optionId, setOptionId] = useState<string | null>(edit?.line.optionId??null)
   const [picks, setPicks] = useState<Picks | null>(null)
-  const [quantity, setQuantity] = useState(1)
+  const [quantity, setQuantity] = useState(edit?.line.quantity??1)
   const [flagged, setFlagged] = useState<string | null>(null)
   const groupRefs = useRef(new Map<string, HTMLFieldSetElement>())
 
@@ -71,7 +74,7 @@ export default function AddSheet({ item, onClose }: Props) {
     product?.options.find((o) => o.available) ??
     product?.options[0] ??
     null
-  const currentPicks = picks ?? (option ? startingPicks(option) : {})
+  const currentPicks = picks ?? (option ? (edit&&option.id===edit.line.optionId?restoreChoices(option,edit.line.modifierIds):startingPicks(option)) : {})
   const missing = option ? firstMissing(option, currentPicks) : null
   const unitCents = option ? unitPrice(option, currentPicks) : 0
   const maxQuantity = Math.min(MAX_ITEM_QUANTITY, option?.stockLimit ?? MAX_ITEM_QUANTITY)
@@ -90,7 +93,8 @@ export default function AddSheet({ item, onClose }: Props) {
   }
 
   function add() {
-    if (!product || !option?.available) return
+    if (!product || !option?.available ||quantity>maxQuantity) return
+    if(edit && lines[edit.index]!==edit.line){notify('Bag changed. Open the item again.');dialog.current?.close();return}
     if (missing) {
       setFlagged(missing.id)
       groupRefs.current.get(missing.id)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -98,7 +102,7 @@ export default function AddSheet({ item, onClose }: Props) {
     }
     const chosen = chosenModifiers(option, currentPicks)
     dispatch({
-      type: 'add',
+      ...(edit?{type:'edit' as const,index:edit.index,original:edit.line}:{type:'add' as const}),
       line: {
         optionId: option.id,
         modifierIds: chosen.map((m) => m.id),
@@ -111,7 +115,7 @@ export default function AddSheet({ item, onClose }: Props) {
       },
     })
     added.current = true
-    notify(copy.bag.addedToast(product.name))
+    notify(edit?'Changes saved':copy.bag.addedToast(product.name))
     dialog.current?.close()
   }
 
@@ -156,6 +160,8 @@ export default function AddSheet({ item, onClose }: Props) {
             <h2 id={titleId} className="text-[1.75rem] leading-[1.05] normal-case">
               {item.name}
             </h2>
+            {product?.allergenNote&&<p className="text-small">Allergens · {product.allergenNote}</p>}
+            {edit && option && !picks && (option.id!==edit.line.optionId||chosenModifiers(option,currentPicks).length!==edit.line.modifierIds.length)&&<p role="alert">Options changed. Review your choices before saving.</p>}
             {description ? <p className="text-small text-ink-muted">{description}</p> : null}
           </div>
 
@@ -236,10 +242,10 @@ export default function AddSheet({ item, onClose }: Props) {
             <button
               type="button"
               className="btn btn-red min-h-12 min-w-0 flex-1 px-3 text-[1.1rem] whitespace-nowrap disabled:opacity-50"
-              disabled={!option.available}
+              disabled={!option.available||quantity>maxQuantity}
               onClick={add}
             >
-              {option.available ? copy.bag.addPrice(money(unitCents * quantity)) : copy.bag.soldOut}
+              {!option.available?copy.bag.soldOut:quantity>maxQuantity?'Reduce quantity':edit?'Save changes · '+money(unitCents*quantity):copy.bag.addPrice(money(unitCents * quantity))}
             </button>
           </div>
         </div>

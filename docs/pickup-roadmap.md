@@ -15,3 +15,6 @@ Implement and stage-test the first branch. Record evidence per branch below. Sto
 
 ### Shift controls implemented
 Run 20261227_110000_shift before starting this version. Current admins keep owner access. New accounts default to editor. Owners manage accounts. Managers control pickup, content and reports. Editors manage public content. Kitchen staff handle orders. Verify with separate logins on staging, including forbidden direct requests. Confirm live/demo/off by typing the new mode. Test pause, expiry, 15 extra prep minutes and a dated pickup closure in Kansas City time. Check that a paid order remains visible. Health distinguishes configured credentials from a verified payment. The manual catalog probe reads only. Audit covers staff changes to prices, availability, site settings and shift controls.
+
+### Customer menu implemented
+Run 20261227_120000_dish_notes. Enter verified allergen text in Dishes, never infer it from tags. Test search with “shawerma”, device favorites, sold-out removal and replacements, cancel and save an edit, and order again after a successful sandbox payment. Repeats use current prices and require explicit checkout. The schedule CTA calls the shop.

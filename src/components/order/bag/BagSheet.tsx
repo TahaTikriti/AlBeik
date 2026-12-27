@@ -27,7 +27,7 @@ export default function BagSheet({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const pathname = usePathname()
-  const { lines, count, subtotalCents, dispatch, prepMinutes } = useBag()
+  const { lines, count, subtotalCents, dispatch, openAdd, prepMinutes } = useBag()
 
   const { products } = useProducts()
   const extras = suggestExtras(lines, products)
@@ -105,7 +105,7 @@ export default function BagSheet({ onClose }: { onClose: () => void }) {
             {lines.map((line, index) => {
               const parts = [line.label !== 'Regular' ? line.label : '', ...line.modifierNames].filter(Boolean)
               return (
-                <li key={line.optionId + line.modifierIds.join()} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 py-4">
+                <li key={index+'-'+line.optionId+line.modifierIds.join()} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 py-4">
                   <div className="min-w-0">
                     <p className="font-semibold">{line.name}</p>
                     {parts.length ? (
@@ -113,7 +113,8 @@ export default function BagSheet({ onClose }: { onClose: () => void }) {
                     ) : null}
                   </div>
                   <span className="tabular-nums">{money(line.unitCents * line.quantity)}</span>
-                  <div className="col-span-2">
+                  <div className="col-span-2 flex items-center justify-between gap-2">
+                    <button type="button" aria-label={'Edit '+line.name} className="label min-h-11 text-red-text" onClick={()=>openAdd({name:line.name,slug:line.slug,edit:{index,line}})}>Edit</button>
                     <Stepper
                       size="sm"
                       value={line.quantity}
