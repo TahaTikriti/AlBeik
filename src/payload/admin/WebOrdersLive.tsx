@@ -1,5 +1,7 @@
 'use client'
 
+import {KitchenBoard} from './KitchenBoard'
+import type {Stage} from '@/lib/pickup-card/fulfillment'
 import { useAuth } from '@payloadcms/ui'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
@@ -8,6 +10,9 @@ import { isDemoOrder } from '@/lib/pickup-card/demo-order'
 
 type Line = { name: string; quantity: number }
 type WebOrder = {
+  fulfillment?:Stage|null
+  kitchenNote?:string|null
+  scheduled?:boolean|null
   id: number
   attemptId: string
   createdAt: string
@@ -146,7 +151,7 @@ function chime(context: AudioContext) {
  * after a click, hence the button. While this screen is open it keeps itself
  * signed in, so the counter doesn't miss orders two hours into a shift.
  */
-export function WebOrdersLive({ timeZone }: { timeZone: string }) {
+export function WebOrdersLive({ timeZone,merchant }: { timeZone: string;merchant:string }) {
   const [orders, setOrders] = useState<WebOrder[] | null>(null)
   const [error, setError] = useState(false)
   const [fresh, setFresh] = useState<Set<number>>(new Set())
@@ -165,6 +170,9 @@ export function WebOrdersLive({ timeZone }: { timeZone: string }) {
       'where[or][1][and][2][kitchenAcknowledgedAt][exists]': 'false',
       'where[or][2][cleanupPending][equals]': 'true',
       'where[or][3][status][equals]': 'review',
+      'where[or][4][and][0][status][equals]':'paid',
+      'where[or][4][and][1][fulfillment][in]':'new,preparing,ready',
+      'where[or][4][and][2][readyAt][greater_than_equal]':new Date(Date.parse(since)-86400000).toISOString(),
       sort: '-createdAt',
       depth: '0',
       limit: '200',
@@ -259,6 +267,7 @@ export function WebOrdersLive({ timeZone }: { timeZone: string }) {
         </p>
       ) : null}
 
+      {orders&&<KitchenBoard timeZone={timeZone} refresh={load} tickets={orders.filter(o=>o.status==='paid'&&!isDemoOrder(o)&&!o.cleanupPending&&o.fulfillment&&o.attemptId.startsWith(merchant+':'))}/>}
       {orders === null ? (
         <p className="ab-dash__lede">Loading…</p>
       ) : orders.length === 0 ? (

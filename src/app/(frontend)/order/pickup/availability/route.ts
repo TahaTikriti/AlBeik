@@ -1,3 +1,4 @@
+import {slots} from '@/lib/pickup-card/fulfillment'
 import { getPickupSite } from '@/lib/data'
 import { shiftWindow } from '@/lib/hours/shift'
 
@@ -16,6 +17,7 @@ export async function GET() {
   return Response.json(
     {
       open,
+      slots:site.pickup.shift?.scheduling?slots(site,now):undefined,
       paused,
       prep,
       timeZone: site.timezone,

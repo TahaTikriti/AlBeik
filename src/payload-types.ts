@@ -310,6 +310,9 @@ export interface Testimonial {
  * via the `definition` "web-orders".
  */
 export interface WebOrder {
+  fulfillment?: string | null;
+  kitchenNote?: string | null;
+  scheduled?: boolean | null;
   id: number;
   attemptId: string;
   status: 'pending' | 'paid' | 'declined' | 'review' | 'stopped';
@@ -558,6 +561,9 @@ export interface TestimonialsSelect<T extends boolean = true> {
  * via the `definition` "web-orders_select".
  */
 export interface WebOrdersSelect<T extends boolean = true> {
+  fulfillment?: T;
+  kitchenNote?: T;
+  scheduled?: T;
   attemptId?: T;
   status?: T;
   printStatus?: T;

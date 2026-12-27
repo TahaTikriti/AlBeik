@@ -26,7 +26,7 @@ export async function WebOrdersView({ initPageResult, params, searchParams }: Ad
       visibleEntities={visibleEntities}
     >
       <Gutter className="ab-dash">
-        <WebOrdersLive timeZone={settings.timezone || 'America/Chicago'} />
+        <WebOrdersLive merchant={process.env.CLOVER_MERCHANT_ID?.trim()||''} timeZone={settings.timezone || 'America/Chicago'} />
       </Gutter>
     </DefaultTemplate>
   )

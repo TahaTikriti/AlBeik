@@ -11,6 +11,7 @@ import { copy } from '@/theme/copy'
 import {rememberPaid} from './bag/repeat'
 import { useBag } from './bag/BagProvider'
 import { attempts, type CheckoutError, checkoutPath, postCheckout } from './bag/checkoutClient'
+import {TrackOrder} from './TrackOrder'
 import { OrderProgress } from './OrderProgress'
 
 type Status =
@@ -107,7 +108,7 @@ export function PickupWaiting({ timeZone, place }: { timeZone: string; place: Pi
 
   const pending = status.kind === 'checking' || receipt?.status === 'pending'
   const readyTime = receipt?.readyAt
-    ? new Date(receipt.readyAt).toLocaleTimeString('en-US', { timeZone, hour: 'numeric', minute: '2-digit' })
+    ? new Date(receipt.readyAt).toLocaleTimeString('en-US', { timeZone, weekday:'short', hour: 'numeric', minute: '2-digit' })
     : null
 
   let title: string
@@ -147,6 +148,7 @@ export function PickupWaiting({ timeZone, place }: { timeZone: string; place: Pi
           <h1 className="text-display-2">{title}</h1>
           {readyTime ? <p className="font-display text-[1.6rem] leading-none uppercase text-red-text">{copy.checkout.readyAt(readyTime)}</p> : null}
           <p className="text-ink-muted">{copy.checkout.paid}</p>
+          {receipt.printStatus!=='simulated'&&<TrackOrder/>}
         </div>
       ) : (
         <h1 className="text-display-2">{title}</h1>

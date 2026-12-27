@@ -1,3 +1,4 @@
+import {requireSlot} from '@/lib/pickup-card/fulfillment'
 import { getPickupSite } from '@/lib/data'
 import { requestAddress, takeSlot } from '@/lib/pickup-card/limits'
 import { checkoutStore } from '@/lib/pickup-card/checkout-store'
@@ -12,7 +13,7 @@ export async function POST(request: Request) {
     const body = await readCheckoutBody(request)
     const site = await getPickupSite()
     const now = new Date()
-    const plan = pickupPlan(site, now)
+    const plan = body.scheduledAt ? {readyAt:requireSlot(site,now,body.scheduledAt)} : pickupPlan(site, now)
     await takeSlot(await checkoutStore(), 'quote', requestAddress(request), now)
     const { quote } = await currentQuote(config, body.lines, { recent: body.fresh !== true })
     return { ...quote, readyAt: plan.readyAt.toISOString() }

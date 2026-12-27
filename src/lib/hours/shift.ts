@@ -2,6 +2,7 @@ import { isValidTime, pickupWindow, type OpeningHours } from '.'
 
 export type Exception = { date: string; opens: string; closes: string }
 export type Shift = {
+  scheduling?:boolean
   pauseUntil?: string
   busyUntil?: string
   extra?: number
@@ -10,7 +11,8 @@ export type Shift = {
 export function updateShift(current: Shift, input: Record<string, unknown>, now: Date): Shift {
   const { action, minutes, date, opens, closes } = input
   const shift = { ...current }
-  if (action === 'pause' || action === 'busy') {
+  if(action==='scheduling'&&typeof input.enabled==='boolean')shift.scheduling=input.enabled
+  else if (action === 'pause' || action === 'busy') {
     if (typeof minutes !== 'number' || ![0, 15, 30, 60].includes(minutes))
       throw Error('Invalid duration')
     const until = new Date(now.getTime() + minutes * 60000).toISOString()

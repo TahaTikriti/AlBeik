@@ -13,6 +13,8 @@ export type PrintStatus = 'requested' | 'unconfirmed' | 'not-requested'
 
 /** What the admin's Web orders list shows for one attempt. */
 export type WebOrderSummary = {
+  scheduled?:boolean
+  kitchenNote?:string
   status: WebOrderStatus
   printStatus: PrintStatus
   cleanupPending?: boolean

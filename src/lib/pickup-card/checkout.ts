@@ -154,7 +154,7 @@ export function readPayment(body: Record<string, unknown>, config: CardConfig, r
   // and contact details too so a replay with other contents cannot return another
   // basket's receipt.
   const fingerprint = createHash('sha256')
-    .update(JSON.stringify([pickupName, phone, email, quoteId, lines]))
+    .update(JSON.stringify([pickupName, phone, email, quoteId, lines,...(body.scheduledAt||body.kitchenNote?[body.scheduledAt,body.kitchenNote]:[])]))
     .digest('hex')
   const forwarded = clientIp(request)
   const host = new URL(request.url).hostname

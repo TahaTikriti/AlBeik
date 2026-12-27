@@ -25,7 +25,7 @@ export async function changeShift(req: PayloadRequest) {
   }
   const result = await req.payload.db.drizzle.execute(sql`
  WITH changed AS (UPDATE ab_shift SET value=${JSON.stringify(next)}::jsonb, revision=revision+1 WHERE id=1 AND revision=${revision} AND ${body.revision === revision} RETURNING id)
- INSERT INTO ab_history(actor,action) SELECT ${req.user.id},${'Pickup ' + body.action + ' ' + (body.date ? body.date + ' ' + (body.opens ? body.opens + '–' + body.closes : '') : body.minutes + ' min')} FROM changed RETURNING id`)
+ INSERT INTO ab_history(actor,action) SELECT ${req.user.id},${'Pickup ' + body.action + ' ' + (body.date ? body.date + ' ' + (body.opens ? body.opens + '–' + body.closes : '') : body.action==='scheduling'?String(body.enabled):body.minutes + ' min')} FROM changed RETURNING id`)
   return result.rows.length
     ? Response.json({ ok: true })
     : Response.json(

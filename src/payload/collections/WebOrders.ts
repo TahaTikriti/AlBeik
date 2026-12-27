@@ -1,3 +1,4 @@
+import {advance} from '../hooks/kitchen'
 import type { CollectionConfig } from 'payload'
 
 import {handlesOrders,manages} from '../access/roles'
@@ -20,6 +21,7 @@ export const WebOrders: CollectionConfig = {
   },
   defaultSort: '-createdAt',
   endpoints: [
+    {path:'/:id/advance',method:'post',handler:advance},
     {
       path: '/:id/acknowledge-ticket',
       method: 'post',
@@ -66,6 +68,9 @@ export const WebOrders: CollectionConfig = {
     delete: () => false,
   },
   fields: [
+    {name:'fulfillment',type:'text',defaultValue:'new',admin:{readOnly:true}},
+    {name:'kitchenNote',type:'text',admin:{readOnly:true}},
+    {name:'scheduled',type:'checkbox',admin:{readOnly:true}},
     { name: 'attemptId', type: 'text', required: true, unique: true, index: true, admin: { hidden: true } },
     {
       name: 'status',

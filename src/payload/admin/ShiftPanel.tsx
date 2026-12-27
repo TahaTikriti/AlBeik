@@ -86,6 +86,13 @@ export function ShiftPanel({
           </div>
         )
       })}
+      <details>
+        <summary>Scheduling · {shift.scheduling?'Online and phone':'Phone only'}</summary>
+        <p>Online slots cover the next 24 hours. Payment and kitchen tickets go through immediately. Staff must hold future tickets until prep time.</p>
+        <button type="button" disabled={busy} onClick={()=>{
+         if(shift.scheduling||window.confirm('Enable prepaid scheduled pickups? Tickets print immediately. Confirm the kitchen can hold them.'))void run({action:'scheduling',enabled:!shift.scheduling})
+        }}>{shift.scheduling?'Switch to phone only':'Enable online scheduling'}</button>
+      </details>
       <small>Applies to new orders only. Normal hours still apply when a timer ends.</small>
       <details>
         <summary>Special pickup hours ({shift.holidays?.length ?? 0})</summary>

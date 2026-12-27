@@ -21,3 +21,8 @@ Run 20261227_120000_dish_notes. Enter verified allergen text in Dishes, never in
 
 ### Reports implemented
 On the free plan use Umami Events for pickup_funnel (stage), pickup_blocked (reason), apple_pay_result (outcome), pickup_paid (channel). No customer identifiers, notes or search terms are sent. Apple Pay reports sheet callbacks, not failures before a callback or confirmed bank declines. The ordered funnel counts each step once per tab, excludes skipped steps, and is not an exact abandonment cohort. Source is the first coarse referrer or campaign observed in a tab. Compare sales to Clover using paid orders, not client events. Check 24h, 7d and 30d views. API rankings are limited to returned rows.
+
+### Kitchen and scheduling implemented
+Run 20261227_130000_fulfillment. The board advances paid, merchant-matched orders one step at a time. Kitchen staff must advance tickets manually. Review historical orders in the existing list. Keep the receipt tab open to follow progress. No SMS is sent. Verify special requests on an actual Clover kitchen ticket before launch. Customer text is a request, never an allergy guarantee.
+
+**Scheduling defaults to phone only.** Do not enable in production. The optional control is in Dashboard → Scheduling. Online orders pay now and print immediately, including future orders. The kitchen must hold those tickets manually. Test only on an isolated staging database because the existing test copy can share the production database.
