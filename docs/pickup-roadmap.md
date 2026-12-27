@@ -11,7 +11,15 @@ Review and merge in order. The stack starts with #6 (closed checkout). Catering 
 
 ## Resume here
 
-Implement and stage-test the first branch. Record evidence per branch below. Stop before production deployment.
+All four branches are implemented. **Next step — isolated staging for #6 and #7.** Use a separate database, sandbox merchant and test analytics property. Never use the shared production database for this checklist. Record the commit, tester and evidence as each gate passes.
+
+- [ ] [#6 Closed checkout](https://github.com/TahaTikriti/AlBeik/pull/6) — test before opening, at opening and at cutoff on an iPhone. No endless totals.
+- [ ] [#7 Shift controls](https://github.com/TahaTikriti/AlBeik/pull/7) — migrate, verify roles and timed changes below.
+- [ ] [#8 Menu and bag](https://github.com/TahaTikriti/AlBeik/pull/8) — migrate, verify phone scheduling, edit and reorder.
+- [ ] [#9 Reports](https://github.com/TahaTikriti/AlBeik/pull/9) — check event privacy and reconcile sandbox orders.
+- [ ] Kitchen flow (fourth branch) — migrate, check receipt updates, Clover print and pickup notes. Confirm disabled scheduling rejects a supplied time server-side. Test actual Apple Pay on a supported device with a verified sandbox domain.
+- [ ] Check catering #5 together with the stack. Preserve all four migrations in timestamp order and pass showCatering through MenuBrowser to MenuSection.
+- [ ] Run clean CI install, full tests, types, lint and production build. Obtain release approval separately. Leave online scheduling off.
 
 ### Shift controls implemented
 Run 20261227_110000_shift before starting this version. Current admins keep owner access. New accounts default to editor. Owners manage accounts. Managers control pickup, content and reports. Editors manage public content. Kitchen staff handle orders. Verify with separate logins on staging, including forbidden direct requests. Confirm live/demo/off by typing the new mode. Test pause, expiry, 15 extra prep minutes and a dated pickup closure in Kansas City time. Check that a paid order remains visible. Health distinguishes configured credentials from a verified payment. The manual catalog probe reads only. Audit covers staff changes to prices, availability, site settings and shift controls.
