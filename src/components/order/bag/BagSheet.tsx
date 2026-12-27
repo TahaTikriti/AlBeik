@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useId, useRef } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 
 import { MAX_ITEM_QUANTITY } from '@/lib/pickup-card/types'
 import { formatPrice } from '@/lib/text'
@@ -10,7 +10,8 @@ import { copy } from '@/theme/copy'
 import { Mustache } from '@/theme/motifs'
 
 import { useBag } from './BagProvider'
-import { checkoutPath, prefetchQuote } from './checkoutClient'
+import { OpeningNotice } from '../OpeningNotice'
+import { type CheckoutError, checkoutPath, prefetchQuote } from './checkoutClient'
 import { suggestExtras } from './extras'
 import { loadProducts, useProducts } from './products'
 import { Stepper } from './Stepper'
@@ -38,12 +39,28 @@ export default function BagSheet({ onClose }: { onClose: () => void }) {
   // Price the bag while it's on screen, so the checkout opens with its total:
   // at once when it opens, then a beat after each change (a run of +/- taps is one request).
   const priced = useRef(false)
+  const [closed, setClosed] = useState<CheckoutError | null | undefined>(undefined)
+  const [refresh, setRefresh] = useState(0)
+  const recheck = useCallback(() => setRefresh((n) => n + 1), [])
   useEffect(() => {
     if (!lines.length) return
-    const timer = setTimeout(() => prefetchQuote(lines), priced.current ? 600 : 0)
+    let active = true
+    const timer = setTimeout(() => {
+      prefetchQuote(lines)?.then(
+        () => {
+          if (active) setClosed(null)
+        },
+        (error: CheckoutError) => {
+          if (active) setClosed(error.code === 'closed' ? error : null)
+        },
+      )
+    }, priced.current ? 600 : 0)
     priced.current = true
-    return () => clearTimeout(timer)
-  }, [lines])
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
+  }, [lines, refresh])
 
   const close = () => dialog.current?.close()
   const onMenu = pathname === '/menu' || pathname.startsWith('/menu/')
@@ -63,7 +80,11 @@ export default function BagSheet({ onClose }: { onClose: () => void }) {
           <h2 id={titleId} className="font-display text-[1.6rem] leading-none uppercase tracking-[0.03em]">
             {copy.bag.drawerTitle}
           </h2>
-          <p className="text-small text-ink-muted">{copy.bag.drawerLine(prepMinutes)}</p>
+          {lines.length && closed ? (
+            <OpeningNotice error={closed} onOpen={recheck} />
+          ) : (
+            <p className="text-small text-ink-muted">{closed === undefined ? copy.checkout.checkingHours : copy.bag.drawerLine(prepMinutes)}</p>
+          )}
         </div>
         <button
           type="button"
@@ -158,7 +179,7 @@ export default function BagSheet({ onClose }: { onClose: () => void }) {
               onPointerDown={() => prefetchQuote(lines)}
               className="btn btn-red min-h-14 w-full text-lg"
             >
-              {copy.bag.checkout}
+              {closed ? copy.checkout.checkHours : copy.bag.checkout}
             </Link>
             {onMenu ? (
               <button type="button" onClick={close} className="min-h-11 w-full text-small font-semibold text-ink-muted underline underline-offset-4 hover:text-white">

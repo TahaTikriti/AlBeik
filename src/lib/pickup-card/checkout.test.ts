@@ -83,6 +83,11 @@ describe('assertOrderingOpen', () => {
   it('refuses before opening and says when it opens', () => {
     const error = failure(() => assertOrderingOpen(site(), chicago(23, 9, 0)))
     expect(error.code).toBe('closed')
+    expect(error.detail).toEqual({
+      opensAt: chicago(23, 11, 0).toISOString(),
+      checkedAt: chicago(23, 9, 0).toISOString(),
+      timeZone: 'America/Chicago',
+    })
     expect(error.message).toBe('Online ordering opens at 11:00 AM.')
   })
 

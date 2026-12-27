@@ -184,6 +184,7 @@ export function assertOrderingOpen(site: SiteVM, now: Date) {
       : `Online ordering opens ${weekday} at ${time}.`,
     409,
     'closed',
+    { opensAt: slot.opensAt.toISOString(), checkedAt: now.toISOString(), timeZone: site.timezone },
   )
 }
 

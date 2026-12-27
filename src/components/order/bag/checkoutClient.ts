@@ -114,12 +114,14 @@ let early: { key: string; at: number; quote: Promise<unknown> } | null = null
 /** Prices the bag ahead (the bag drawer calls this), so the checkout opens with its total. */
 export function prefetchQuote(lines: QuoteLine[]) {
   const key = quoteKey(lines)
-  if (key === '[]' || (early?.key === key && Date.now() - early.at < EARLY_MS)) return
+  if (key === '[]') return
+  if (early?.key === key && Date.now() - early.at < EARLY_MS) return early.quote
   const quote = postCheckout('/quote', { lines: JSON.parse(key) })
   quote.catch(() => {
     if (early?.quote === quote) early = null
   })
   early = { key, at: Date.now(), quote }
+  return quote
 }
 
 /** The prefetched quote for exactly this bag, once; null when there is none. */
