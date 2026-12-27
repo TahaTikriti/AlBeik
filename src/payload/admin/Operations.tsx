@@ -52,7 +52,7 @@ export async function Operations({
   return (
     <>
       <ShiftPanel
-        initialNow={Date.now()}
+        initialNow={new Date().getTime()}
         {...state}
         prep={settings.prepMinutes ?? 20}
         zone={zone}
