@@ -8,35 +8,39 @@ import { trackOnClick } from '@/lib/analytics'
 import type { LocationVM, MenuPageData } from '@/lib/data/types'
 import { copy } from '@/theme/copy'
 
-type Props = MenuPageData & { location: LocationVM | null }
+type Props = MenuPageData & { location: LocationVM | null; showCatering: boolean }
 
-export function MenuView({ categories, location }: Props) {
+export function MenuView({ categories, location, showCatering }: Props) {
   return (
     <>
       {/* Kept short: regulars come here to order, so the dishes start high on the page. */}
       <div className="grain fade-floor relative">
-        <div className={`${ui.container} relative z-10 grid gap-1 pt-5 pb-3 md:gap-3 md:pt-14 md:pb-8`}>
+        <div
+          className={`${ui.container} relative z-10 grid gap-1 pt-5 pb-3 md:gap-3 md:pt-14 md:pb-8`}
+        >
           <h1 className="text-display-2 md:text-display-1">
             <PunchLine text="The *menu*" />
           </h1>
           {/* Says which menu this is: the everyday one, catering has its own. */}
           <p className="flex flex-wrap items-baseline gap-x-3 text-ink-muted">
             <span className="max-md:hidden">{copy.menu.subline}</span>
-            <Link
-              href="/catering"
-              className="inline-flex min-h-tap items-center underline underline-offset-4 hover:text-red-text"
-            >
-              {copy.menu.cateringLink}
-            </Link>
+            {showCatering ? (
+              <Link
+                href="/catering"
+                className="inline-flex min-h-tap items-center underline underline-offset-4 hover:text-red-text"
+              >
+                {copy.menu.cateringLink}
+              </Link>
+            ) : null}
           </p>
         </div>
       </div>
       {categories.length ? (
         <>
-          <MenuBrowser categories={categories} />
+          <MenuBrowser categories={categories} showCatering={showCatering} />
           <div className={ui.container+' pb-section'}>
             {/* After the dishes: the halal answer, and where the big orders go. */}
-            <aside className="grid gap-4 md:grid-cols-2">
+            <aside className={showCatering ? 'grid gap-4 md:grid-cols-2' : 'grid'}>
               <div className="grid content-start gap-3 rounded-card bg-surface-raised p-6 md:p-8">
                 <p className="text-display-3 font-display uppercase">
                   <Emphasis text={copy.menu.halalTitle} />
@@ -52,13 +56,15 @@ export function MenuView({ categories, location }: Props) {
                   </a>
                 ) : null}
               </div>
-              <div className="grid content-start gap-3 rounded-card bg-surface-raised p-6 md:p-8">
-                <p className="text-display-3 font-display uppercase">{copy.catering.band}</p>
-                <p className="max-w-[44ch] text-ink-muted">{copy.menu.cateringNote}</p>
-                <Link href="/catering" className="btn btn-ghost justify-self-start">
-                  {copy.catering.bandLink}
-                </Link>
-              </div>
+              {showCatering ? (
+                <div className="grid content-start gap-3 rounded-card bg-surface-raised p-6 md:p-8">
+                  <p className="text-display-3 font-display uppercase">{copy.catering.band}</p>
+                  <p className="max-w-[44ch] text-ink-muted">{copy.menu.cateringNote}</p>
+                  <Link href="/catering" className="btn btn-ghost justify-self-start">
+                    {copy.catering.bandLink}
+                  </Link>
+                </div>
+              ) : null}
             </aside>
           </div>
         </>

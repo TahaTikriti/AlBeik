@@ -12,7 +12,7 @@ import { filterMenu } from './menuFilter'
 
 import { Favorites } from './Favorite'
 const savedKey = 'albeik.favorites.v1'
-export function MenuBrowser({ categories }: MenuPageData) {
+export function MenuBrowser({ categories, showCatering }: MenuPageData & { showCatering: boolean }) {
   const bag = useOptionalBag()
   const { products, status } = useProducts()
   const [query, setQuery] = useState('')
@@ -130,7 +130,7 @@ export function MenuBrowser({ categories }: MenuPageData) {
           />
           <div className={ui.container + ' grid gap-14 pt-5 pb-section md:gap-24 md:pt-12'}>
             {visible.map((category, i) => (
-              <MenuSection key={category.id} category={category} preloadFirst={i === 0} />
+              <MenuSection showCatering={showCatering} key={category.id} category={category} preloadFirst={i === 0} />
             ))}
           </div>
         </>

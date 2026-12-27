@@ -770,6 +770,10 @@ export interface SiteSetting {
    */
   showPrices?: boolean | null;
   /**
+   * Show catering on the website. When off, catering links redirect to the regular menu.
+   */
+  showCatering?: boolean | null;
+  /**
    * IANA time zone for opening hours.
    */
   timezone?: string | null;
@@ -919,6 +923,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   siteName?: T;
   logo?: T;
   showPrices?: T;
+  showCatering?: T;
   timezone?: T;
   onlineOrdering?: T;
   prepMinutes?: T;

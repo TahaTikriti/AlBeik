@@ -4582,6 +4582,13 @@
           "type": "timestamp(3) with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "show_catering": {
+          "name": "show_catering",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
         }
       },
       "indexes": {
@@ -4800,5 +4807,5 @@
     "columns": {}
   },
   "id": "26883d7a-5b59-4b98-9b24-a7c9656f9fdd",
-  "prevId": "5faebf5a-577f-455c-b520-08bc69ce939a"
+  "prevId": "358531e2-7d70-48c0-9e1b-82d3fd477477"
 }

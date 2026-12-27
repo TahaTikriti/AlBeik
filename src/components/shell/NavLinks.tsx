@@ -14,11 +14,12 @@ const LINKS = [
   { href: '/visit', label: copy.nav.location },
 ] as const
 
-export function NavLinks() {
+export function NavLinks({ showCatering }: { showCatering: boolean }) {
   const pathname = usePathname()
   return (
     <ul className="flex items-center sm:gap-3">
       {LINKS.map(({ href, label }) => {
+        if (!showCatering && href === '/catering') return null
         const current = pathname.startsWith(href)
         return (
           <li key={href}>

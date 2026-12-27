@@ -145,6 +145,13 @@ export const SiteSettings: GlobalConfig = {
               },
             },
             {
+              name: 'showCatering',
+              label: 'Show catering',
+              type: 'checkbox',
+              defaultValue: false,
+              admin: { description: 'Show catering on the website. When off, catering links redirect to the regular menu.' },
+            },
+            {
               name: 'timezone',
               type: 'text',
               defaultValue: 'America/Chicago',

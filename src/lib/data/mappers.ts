@@ -289,6 +289,11 @@ export function toSite(
   env: NodeJS.ProcessEnv = process.env,
 ): SiteVM {
   const mode = pickupMode(settings.onlineOrdering, env)
+  const showCatering = settings.showCatering === true
+  const banner = toBanner(settings.banner)
+  const promotesCatering = /\bcatering\b/i.test(
+    [settings.banner?.text, banner?.linkLabel, banner?.linkUrl].join(' '),
+  )
   return {
     name: settings.siteName,
     // TODO(cms): a Site settings field; the demo content sets it today.
@@ -304,7 +309,8 @@ export function toSite(
       description: orNull(settings.seo?.defaultDescription),
       ogImage: toImage(settings.seo?.ogImage),
     },
-    banner: toBanner(settings.banner),
+    showCatering,
+    banner: !showCatering && promotesCatering ? null : banner,
     pickup: {
       enabled: mode !== null,
       mode,

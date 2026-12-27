@@ -1,6 +1,10 @@
 # Pickup rollout through P2
 
-Review and merge in order. The stack starts with #6 (closed checkout). Catering #5 is separate. Rebase later branches if squashing. Apply migrations on staging before deploying each change. Keep online scheduling off. No production rollout or payment test is implied by a passing unit test.
+**Combined staging candidate** — `codex/pickup-integration` includes [#5](https://github.com/TahaTikriti/AlBeik/pull/5) and #6 through #10, with the menu and migration conflicts resolved. Review the individual diffs in order. Use the combined branch for isolated staging. If using it for a single release after review, avoid merging the same changes again. If any PR changes, refresh the combined branch and rerun checks.
+
+Local baseline on the combined branch — 294 passed, 5 skipped, ESLint clean. The workers-pbkdf2 suite was excluded for missing @noble/hashes. TypeScript diagnostics match the prior checkout with incomplete dependencies. No database, device or Clover checks are signed off here.
+
+ The stack starts with #6 (closed checkout). Catering #5 is separate. Rebase later branches if squashing. Apply migrations on staging before deploying each change. Keep online scheduling off. No production rollout or payment test is implied by a passing unit test.
 
 | Order | Branch | What to verify |
 |---|---|---|
@@ -17,7 +21,7 @@ All four branches are implemented. **Next step — isolated staging for #6 and #
 - [ ] [#7 Shift controls](https://github.com/TahaTikriti/AlBeik/pull/7) — migrate, verify roles and timed changes below.
 - [ ] [#8 Menu and bag](https://github.com/TahaTikriti/AlBeik/pull/8) — migrate, verify phone scheduling, edit and reorder.
 - [ ] [#9 Reports](https://github.com/TahaTikriti/AlBeik/pull/9) — check event privacy and reconcile sandbox orders.
-- [ ] Kitchen flow (fourth branch) — migrate, check receipt updates, Clover print and pickup notes. Confirm disabled scheduling rejects a supplied time server-side. Test actual Apple Pay on a supported device with a verified sandbox domain.
+- [ ] [#10 Kitchen flow](https://github.com/TahaTikriti/AlBeik/pull/10) — migrate, check receipt updates, Clover print and pickup notes. Confirm disabled scheduling rejects a supplied time server-side. Test actual Apple Pay on a supported device with a verified sandbox domain.
 - [ ] Check catering #5 together with the stack. Preserve all four migrations in timestamp order and pass showCatering through MenuBrowser to MenuSection.
 - [ ] Run clean CI install, full tests, types, lint and production build. Obtain release approval separately. Leave online scheduling off.
 

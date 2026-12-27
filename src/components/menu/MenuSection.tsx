@@ -6,11 +6,16 @@ import { MenuItemRow } from './MenuItemRow'
 
 export function MenuSection({
   category,
+  showCatering,
   preloadFirst = false,
 }: {
   category: CategoryVM
+  showCatering: boolean
   preloadFirst?: boolean
 }) {
+  const description = showCatering
+    ? category.description
+    : category.description?.replace(/\s*Feeding a bigger group\? That[’']s the catering menu\./i, '')
   const headingId = `${category.slug}-heading`
   // A category without a single photo reads as a menu board, not empty cards.
   const withPhotos = category.items.some((item) => item.image)
@@ -24,8 +29,8 @@ export function MenuSection({
           </h2>
           <span className="label text-ink-muted">{copy.menu.count(category.items.length)}</span>
         </header>
-        {category.description ? (
-          <p className="max-w-[60ch] text-small text-ink-muted md:text-base">{category.description}</p>
+        {description ? (
+          <p className="max-w-[60ch] text-small text-ink-muted md:text-base">{description}</p>
         ) : null}
       </div>
       {withPhotos ? (
