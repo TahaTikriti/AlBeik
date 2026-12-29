@@ -6,7 +6,9 @@ import { useAuth } from '@payloadcms/ui'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { startOfDay } from '@/lib/hours'
+import { closedFor } from '@/lib/hours/closedFor'
 import { isDemoOrder } from '@/lib/pickup-card/demo-order'
+import { watchOrders } from './watchOrders'
 
 type Line = { name: string; quantity: number }
 type WebOrder = {
@@ -28,7 +30,6 @@ type WebOrder = {
   cleanupPending?: boolean | null
 }
 
-const POLL_MS = 15_000
 /** Renew the two-hour sign-in once less than this is left. */
 const RENEW_MS = 60 * 60_000
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
@@ -146,7 +147,8 @@ function chime(context: AudioContext) {
 }
 
 /**
- * Today's web orders, newest first, checked every 15 seconds. A new paid
+ * Today's web orders, newest first, checked every 15 seconds (every half hour
+ * once closed for the night, see watchOrders). A new paid
  * order flashes and, once sound is on, chimes. Browsers only allow sound
  * after a click, hence the button. While this screen is open it keeps itself
  * signed in, so the counter doesn't miss orders two hours into a shift.
@@ -157,6 +159,7 @@ export function WebOrdersLive({ timeZone,merchant }: { timeZone: string;merchant
   const [fresh, setFresh] = useState<Set<number>>(new Set())
   const [soundOn, setSoundOn] = useState(false)
   const [checkedAt, setCheckedAt] = useState<Date | null>(null)
+  const [quiet, setQuiet] = useState(false)
   const audio = useRef<AudioContext | null>(null)
   const seen = useRef<Set<number> | null>(null)
   const { refreshCookieAsync, tokenExpirationMs } = useAuth()
@@ -213,16 +216,24 @@ export function WebOrdersLive({ timeZone,merchant }: { timeZone: string;merchant
     }
   }, [timeZone])
 
-  useEffect(() => {
-    const first = setTimeout(() => void load(), 0)
-    const timer = setInterval(() => void load(), POLL_MS)
-    return () => {
-      clearTimeout(first)
-      clearInterval(timer)
-    }
-  }, [load])
+  useEffect(
+    () =>
+      watchOrders({
+        load,
+        closedFor: async () => {
+          const response = await fetch('/order/pickup/availability', {
+            cache: 'no-store',
+            signal: AbortSignal.timeout(9000),
+          })
+          if (!response.ok) throw new Error(String(response.status))
+          return closedFor(await response.json())
+        },
+        onQuiet: setQuiet,
+      }),
+    [load],
+  )
 
-  // Each check moves checkedAt, so this looks at the sign-in every 15 seconds.
+  // Each check moves checkedAt, so this looks at the sign-in at every check.
   useEffect(() => {
     if (!checkedAt || !tokenExpirationMs) return
     if (tokenExpirationMs - checkedAt.getTime() < RENEW_MS) void refreshCookieAsync()
@@ -255,6 +266,11 @@ export function WebOrdersLive({ timeZone,merchant }: { timeZone: string;merchant
             {paid.length} paid · {money.format(total / 100)}
             {checkedAt ? ` · checked ${checkedAt.toLocaleTimeString('en-US', { timeZone, hour: 'numeric', minute: '2-digit', second: '2-digit' })}` : ''}
           </p>
+          {quiet ? (
+            <p className="ab-dash__lede" role="status">
+              Pickup is closed, so this checks every 30 minutes until opening. Tap anywhere to check now.
+            </p>
+          ) : null}
         </div>
         <button type="button" className={`ab-orders__sound${soundOn ? ' is-on' : ''}`} onClick={toggleSound} aria-pressed={soundOn}>
           {soundOn ? 'Sound on' : 'Turn sound on'}
@@ -263,7 +279,7 @@ export function WebOrdersLive({ timeZone,merchant }: { timeZone: string;merchant
 
       {error ? (
         <p className="ab-dash__alert" role="alert">
-          Couldn’t check for orders. Trying again every 15 seconds; reload if it doesn’t clear.
+          Couldn’t check for orders. It keeps trying; reload if it doesn’t clear.
         </p>
       ) : null}
 

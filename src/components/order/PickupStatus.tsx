@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
+import { closedFor } from '@/lib/hours/closedFor'
 import { useOptionalBag } from './bag/BagProvider'
 import { openingDetails } from './opening'
 import { pollWhileVisible } from './pollWhileVisible'
@@ -31,8 +32,11 @@ export function PickupStatus() {
         if (!response.ok) throw Error()
         const result = await response.json()
         if (!cancelled) setStatus(result)
+        // While closed, wait for opening time instead of asking every minute.
+        return closedFor(result)
       } catch {
         if (!cancelled) setStatus(null)
+        return null
       }
     }
     const stop = pollWhileVisible(load, 60000)
