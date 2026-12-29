@@ -16,6 +16,9 @@ import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0
 import { HeadingFeatureClient as HeadingFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ParagraphFeatureClient as ParagraphFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { CloverSync as CloverSync_3aa710656649d351e37000202140ba53 } from '../../../payload/admin/CloverSync'
+import { ItemLabel as ItemLabel_88f04734d1e44e45a4bc98a818da16d7 } from '../../../payload/admin/CateringLabels'
+import { SectionLabel as SectionLabel_88f04734d1e44e45a4bc98a818da16d7 } from '../../../payload/admin/CateringLabels'
+import { SeoPreview as SeoPreview_d532a700db0dc8a9cc42b769fe0293d0 } from '../../../payload/admin/SeoPreview'
 import { Icon as Icon_8b6b60c766c5071addaf46f9ffe18536 } from '../../../payload/admin/Icon'
 import { Logo as Logo_3cd692343be5ea03e13bd9af21cbda1d } from '../../../payload/admin/Logo'
 import { Dashboard as Dashboard_fc7b3c28f7af7a7ce2ddde1f00b6dd10 } from '../../../payload/admin/Dashboard'
@@ -44,6 +47,9 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#HeadingFeatureClient": HeadingFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ParagraphFeatureClient": ParagraphFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "/payload/admin/CloverSync#CloverSync": CloverSync_3aa710656649d351e37000202140ba53,
+  "/payload/admin/CateringLabels#ItemLabel": ItemLabel_88f04734d1e44e45a4bc98a818da16d7,
+  "/payload/admin/CateringLabels#SectionLabel": SectionLabel_88f04734d1e44e45a4bc98a818da16d7,
+  "/payload/admin/SeoPreview#SeoPreview": SeoPreview_d532a700db0dc8a9cc42b769fe0293d0,
   "/payload/admin/Icon#Icon": Icon_8b6b60c766c5071addaf46f9ffe18536,
   "/payload/admin/Logo#Logo": Logo_3cd692343be5ea03e13bd9af21cbda1d,
   "/payload/admin/Dashboard#Dashboard": Dashboard_fc7b3c28f7af7a7ce2ddde1f00b6dd10,

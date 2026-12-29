@@ -1,16 +1,11 @@
 import type { Metadata } from 'next'
 
-import { getHomePageData, getMenuPageData, getSite } from '@/lib/data'
+import { getHomePageData, getMenuPageData, getSite, getPageMetadata } from '@/lib/data'
 import { loadOptions } from '@/lib/data/draft'
-import { pageMetadata } from '@/lib/seo/metadata'
-import { copy } from '@/theme/copy'
 import { HomeView } from '@/views/HomeView'
 
 export async function generateMetadata(): Promise<Metadata> {
-  const site = await getSite()
-  // The description falls back to the site's (Site settings → SEO).
-  // No page image: a shared home link shows the brand card, not a dish.
-  return pageMetadata(site, { absoluteTitle: copy.seo.homeTitle(site.name), path: '/' })
+  return getPageMetadata(await getSite(), 'home')
 }
 
 export default async function HomePage() {

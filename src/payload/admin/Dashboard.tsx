@@ -55,7 +55,11 @@ function greeting(timeZone: string) {
 
 export async function Dashboard({ payload, user }: AdminViewServerProps) {
   if(!user)return null
-  if(!manages(user))return <Gutter className="ab-dash"><h1>AlBeik</h1>{user.role==='kitchen'?<Link className="ab-dash__site" href={WEB_ORDERS}>Kitchen orders</Link>:<Link className="ab-dash__site" href={DISHES}>Edit menu</Link>}</Gutter>
+  if(!manages(user))return <Gutter className="ab-dash"><h1>AlBeik</h1>{user.role==='kitchen'?<Link className="ab-dash__site" href={WEB_ORDERS}>Kitchen orders</Link>:<>
+        <Link className="ab-dash__site" href={DISHES}>Edit menu</Link>
+        <Link className="ab-dash__site" href="/admin/globals/catering">Catering</Link>
+        <Link className="ab-dash__site" href="/admin/globals/page-seo">SEO</Link>
+      </>}</Gutter>
   const [onMenu, hidden, deals, settings] = await Promise.all([
     payload.count({ collection: 'menu-items', where: { available: { equals: true } } }),
     payload.count({ collection: 'menu-items', where: { available: { equals: false } } }),
@@ -251,6 +255,8 @@ export async function Dashboard({ payload, user }: AdminViewServerProps) {
             />
           </Group>
           <Group title="Website">
+            <Item href="/admin/globals/catering" title="Catering" text={settings.showCatering?'Visible · Edit items, prices and policies':'Hidden · Edit items, prices and policies'} />
+            <Item href="/admin/globals/page-seo" title="SEO" text="Search previews, titles and sharing images" />
             <Item
               href={`${ADMIN}/globals/homepage`}
               title="Home page"

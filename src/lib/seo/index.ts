@@ -51,7 +51,9 @@ export function restaurantJsonLd(site: SiteVM) {
     description: site.seo.description,
     url: site.url,
     servesCuisine: ['Lebanese', 'Halal'],
-    hasMenu: absoluteUrl(site.url, '/menu'),
+    hasMenu: site.showCatering
+      ? [absoluteUrl(site.url, '/menu'), absoluteUrl(site.url, '/catering')]
+      : absoluteUrl(site.url, '/menu'),
     image: site.logo ? absoluteUrl(site.url, site.logo.url) : undefined,
     address: Object.keys(address).length
       ? { '@type': 'PostalAddress', ...address, addressCountry: 'US' }
@@ -93,6 +95,36 @@ export function menuJsonLd(site: SiteVM, categories: CategoryVM[]) {
                   priceCurrency: 'USD',
                 }
               : undefined,
+        }),
+      ),
+    })),
+  }
+}
+
+export function cateringJsonLd(site: SiteVM, data: import('@/lib/data/types').CateringPageData) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Menu',
+    name: site.name + ' catering',
+    url: absoluteUrl(site.url, '/catering'),
+    hasMenuSection: data.sections.map((section) => ({
+      '@type': 'MenuSection',
+      name: section.title,
+      url: absoluteUrl(site.url, '/catering#' + section.slug),
+      hasMenuItem: section.items.map((item) =>
+        compact({
+          '@type': 'MenuItem',
+          name: item.name,
+          description: [item.serving, item.description].filter(Boolean).join(' '),
+          image: item.image ? absoluteUrl(site.url, item.image.url) : undefined,
+          suitableForDiet:
+            item.tag === 'vegan' ? VEGAN : item.tag === 'vegetarian' ? VEGETARIAN : undefined,
+          offers: compact({
+            '@type': 'Offer',
+            price: item.price.toFixed(2),
+            priceCurrency: 'USD',
+            description: item.unit,
+          }),
         }),
       ),
     })),

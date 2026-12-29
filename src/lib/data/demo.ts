@@ -9,10 +9,12 @@ import type { SerializedEditorState } from '@payloadcms/richtext-lexical/lexical
 import { resolveOrderLinks } from '@/lib/order'
 import { baseLabel } from '@/lib/pickup-card/clover-match'
 import { slugify } from '@/lib/text'
+import { toCatering } from './catering'
+import { copy } from '@/theme/copy'
 import * as catering from '@/seed/catering'
 import * as content from '@/seed/content'
 
-import { toLocation, toRichLine, toSocial, toTelHref } from './mappers'
+import { toLocation, toRichLine, toSocial } from './mappers'
 import { pairings } from './pairings'
 import type {
   AboutPageData,
@@ -163,24 +165,11 @@ export function demoHome(): HomePageData {
 }
 
 export function demoCatering(): CateringPageData {
-  const { phone, email } = catering.cateringContact
-  return {
-    intro: catering.cateringIntro,
-    terms: catering.cateringTerms,
-    contact: { phone, phoneHref: phone ? toTelHref(phone) : null, email },
-    sections: catering.cateringSections.map((section) => ({
-      slug: slugify(section.title),
-      title: section.title,
-      note: section.note ?? null,
-      items: section.items.map((item) => ({
-        name: item.name,
-        tag: item.tag ?? null,
-        price: item.price,
-        unit: item.unit ?? null,
-        description: item.description ?? null,
-      })),
-    })),
-  }
+  return toCatering({
+    ...catering.cateringContact, intro:catering.cateringIntro,
+    leadTime:copy.catering.leadTime,terms:catering.cateringTerms.map(text=>({text})),
+    sections:catering.cateringSections,
+  })
 }
 
 export function demoAbout(): AboutPageData {

@@ -18,11 +18,21 @@ type PageMeta = {
  */
 export function pageMetadata(site: SiteVM, page: PageMeta): Metadata {
   const description = page.description ?? site.seo.description ?? undefined
-  // Pages without their own photo (and the home page) share the brand card,
+  // Pages without their own photo share the brand card,
   // public/og.png: the logo and slogan (source: docs/brand/share-card.html).
   const share = page.image ?? site.seo.ogImage
   const title = page.absoluteTitle ?? page.title
 
+  const images = [
+    share
+      ? { url: share.url, width: share.width, height: share.height, alt: share.alt }
+      : {
+          url: '/og.png',
+          width: 1200,
+          height: 630,
+          alt: `${site.name} Lebanese Restaurant: come hungry, leave a little Lebanese`,
+        },
+  ]
   return {
     title: page.absoluteTitle ? { absolute: page.absoluteTitle } : page.title,
     description,
@@ -34,17 +44,8 @@ export function pageMetadata(site: SiteVM, page: PageMeta): Metadata {
       url: page.path,
       title,
       description,
-      images: [
-        share
-          ? { url: share.url, width: share.width, height: share.height, alt: share.alt }
-          : {
-              url: '/og.png',
-              width: 1200,
-              height: 630,
-              alt: `${site.name} Lebanese Restaurant: come hungry, leave a little Lebanese`,
-            },
-      ],
+      images,
     },
-    twitter: { card: 'summary_large_image' },
+    twitter: { card: 'summary_large_image', title, description, images },
   }
 }
