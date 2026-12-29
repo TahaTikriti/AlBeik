@@ -1,4 +1,3 @@
-import * as migration_20261225_090000_pickup_recovery from './20261225_090000_pickup_recovery';
 import * as migration_20261013_164028_initial from './20261013_164028_initial';
 import * as migration_20261013_170630_drafts_autosave from './20261013_170630_drafts_autosave';
 import * as migration_20261029_171215_category_description from './20261029_171215_category_description';
@@ -12,14 +11,12 @@ import * as migration_20261127_160829_web_orders from './20261127_160829_web_ord
 import * as migration_20261127_161302_online_pickup from './20261127_161302_online_pickup';
 import * as migration_20261206_145342_online_ordering from './20261206_145342_online_ordering';
 import * as migration_20261207_163711_goes_well_with from './20261207_163711_goes_well_with';
-
+import * as migration_20261225_090000_pickup_recovery from './20261225_090000_pickup_recovery';
 import * as migration_20261227_100000_catering_visibility from './20261227_100000_catering_visibility';
-
 import * as migration_20261227_110000_shift from './20261227_110000_shift';
-
 import * as migration_20261227_120000_dish_notes from './20261227_120000_dish_notes';
-
 import * as migration_20261227_130000_fulfillment from './20261227_130000_fulfillment';
+import * as migration_20261229_174126_catering_editor from './20261229_174126_catering_editor';
 
 export const migrations = [
   {
@@ -85,7 +82,7 @@ export const migrations = [
   {
     up: migration_20261207_163711_goes_well_with.up,
     down: migration_20261207_163711_goes_well_with.down,
-    name: '20261207_163711_goes_well_with'
+    name: '20261207_163711_goes_well_with',
   },
   {
     up: migration_20261225_090000_pickup_recovery.up,
@@ -111,5 +108,10 @@ export const migrations = [
     up: migration_20261227_130000_fulfillment.up,
     down: migration_20261227_130000_fulfillment.down,
     name: '20261227_130000_fulfillment',
+  },
+  {
+    up: migration_20261229_174126_catering_editor.up,
+    down: migration_20261229_174126_catering_editor.down,
+    name: '20261229_174126_catering_editor'
   },
 ];

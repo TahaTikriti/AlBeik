@@ -184,6 +184,8 @@ export type AboutPageData = {
 export type LocationPageData = { locations: LocationVM[] }
 
 export type CateringItemVM = {
+  serving: string | null
+  image: ImageVM | null
   name: string
   tag: 'vegan' | 'vegetarian' | null
   price: number
@@ -200,6 +202,7 @@ export type CateringSectionVM = {
 }
 
 export type CateringPageData = {
+  leadTime: string
   intro: string
   sections: CateringSectionVM[]
   /** Customer-facing ordering terms. */

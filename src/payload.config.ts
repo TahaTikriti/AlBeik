@@ -15,6 +15,8 @@ import { MenuItems } from './payload/collections/MenuItems'
 import { Testimonials } from './payload/collections/Testimonials'
 import { Users } from './payload/collections/Users'
 import { WebOrders } from './payload/collections/WebOrders'
+import { Catering } from './payload/globals/Catering'
+import { PageSEO } from './payload/globals/PageSEO'
 import { About } from './payload/globals/About'
 import { Homepage } from './payload/globals/Homepage'
 import { SiteSettings } from './payload/globals/SiteSettings'
@@ -76,7 +78,7 @@ export default buildConfig({
     },
   },
   collections: [MenuItems, Categories, Testimonials, WebOrders, Media, Users, CheckoutSteps],
-  globals: [Homepage, About, SiteSettings],
+  globals: [Homepage, About, SiteSettings, Catering, PageSEO],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   graphQL: {

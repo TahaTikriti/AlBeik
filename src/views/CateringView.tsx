@@ -2,6 +2,7 @@ import Link from 'next/link'
 
 import { CategoryNav } from '@/components/menu/CategoryNav'
 import { CateringCallBar } from '@/components/shell/StickyOrderBar'
+import { Img } from '@/components/ui/Img'
 import { PunchLine } from '@/components/ui/PunchLine'
 import { ui } from '@/components/ui/classes'
 import { trackOnClick } from '@/lib/analytics'
@@ -20,7 +21,7 @@ type Props = CateringPageData & { location: LocationVM | null }
  * order from the everyday menu. Until the client shares catering's own
  * phone, the restaurant's stands in.
  */
-export function CateringView({ intro, sections, terms, contact, location }: Props) {
+export function CateringView({ intro, leadTime, sections, terms, contact, location }: Props) {
   const phone = contact.phone ?? location?.phone
   const phoneHref = contact.phoneHref ?? location?.phoneHref
   const reachUs = (
@@ -57,10 +58,10 @@ export function CateringView({ intro, sections, terms, contact, location }: Prop
               <PunchLine text={copy.catering.heading} />
             </h1>
           </div>
-          <p className="max-w-[44ch] text-xl leading-snug">{intro}</p>
+          {intro && <p className="max-w-[44ch] text-xl leading-snug wrap-anywhere">{intro}</p>}
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
             {reachUs}
-            <p className="text-ink-muted">{copy.catering.leadTime}</p>
+            {leadTime && <p className="text-ink-muted">{leadTime}</p>}
           </div>
           <Link
             href="/menu"
@@ -72,10 +73,17 @@ export function CateringView({ intro, sections, terms, contact, location }: Prop
       </header>
 
       {/* Chips use the part before the colon: "Lebanese Feast", not the whole title. */}
-      <CategoryNav
-        label={copy.catering.sectionsLabel}
-        categories={sections.map((s) => ({ slug: s.slug, name: s.title.split(':')[0]! }))}
-      />
+      {sections.length === 0 ? (
+        <p className={ui.container}>Contact us for current catering options and prices.</p>
+      ) : (
+        <CategoryNav
+          label={copy.catering.sectionsLabel}
+          categories={sections.map((s) => ({
+            slug: s.slug,
+            name: s.title.split(':')[0]?.trim() || s.title,
+          }))}
+        />
+      )}
 
       <div className={`${ui.container} grid gap-16 pt-8 pb-section md:gap-20 md:pt-12`}>
         {sections.map((section) => (
@@ -91,32 +99,49 @@ export function CateringView({ intro, sections, terms, contact, location }: Prop
                 {section.title}
               </h2>
             </header>
-            {section.note ? <p className="max-w-[60ch] text-ink-muted">{section.note}</p> : null}
+            {section.note ? (
+              <p className="max-w-[60ch] wrap-anywhere text-ink-muted">{section.note}</p>
+            ) : null}
             <ul className="grid md:grid-cols-2 md:gap-x-10">
-              {section.items.map((item) => (
-                <li key={item.name} className="grid content-start gap-2 border-b border-line py-5">
-                  <div className="flex items-baseline justify-between gap-4">
-                    <h3 className="text-[clamp(1.3rem,0.7rem+3vw,1.6rem)] leading-[1.05] normal-case">
-                      {item.name}
-                    </h3>
-                    <p className="shrink-0 text-end font-display text-xl whitespace-nowrap">
-                      {formatPrice(item.price)}
-                      {item.unit ? (
-                        <span className="block text-[0.7rem] tracking-[0.08em] text-ink-muted uppercase">
-                          {item.unit}
-                        </span>
-                      ) : null}
-                    </p>
+              {section.items.map((item, index) => (
+                <li
+                  key={index}
+                  className="flex min-w-0 items-start gap-4 border-b border-line py-5"
+                >
+                  {item.image && (
+                    <Img
+                      image={item.image}
+                      sizes="(min-width: 768px) 96px, 72px"
+                      className="size-18 shrink-0 rounded-card object-cover md:size-24"
+                    />
+                  )}
+                  <div className="grid min-w-0 flex-1 gap-2 wrap-anywhere">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                      <h3 className="min-w-0 flex-auto text-[clamp(1.3rem,0.7rem+3vw,1.6rem)] leading-[1.05] normal-case">
+                        {item.name}
+                      </h3>
+                      <p className="shrink-0 text-end font-display text-xl whitespace-nowrap">
+                        {formatPrice(item.price)}
+                        {item.unit ? (
+                          <span className="block text-[0.7rem] tracking-[0.08em] text-ink-muted uppercase">
+                            {item.unit}
+                          </span>
+                        ) : null}
+                      </p>
+                    </div>
+                    {item.serving && (
+                      <span className="text-small text-ink-muted">{item.serving}</span>
+                    )}
+                    {item.tag ? (
+                      <span className={`${ui.tag} gap-1.5 justify-self-start text-green`}>
+                        <Leaf className="size-[1.3em]" />
+                        {copy.catering.tags[item.tag]}
+                      </span>
+                    ) : null}
+                    {item.description ? (
+                      <p className="max-w-[52ch] text-small text-ink-muted">{item.description}</p>
+                    ) : null}
                   </div>
-                  {item.tag ? (
-                    <span className={`${ui.tag} gap-1.5 justify-self-start text-green`}>
-                      <Leaf className="size-[1.3em]" />
-                      {copy.catering.tags[item.tag]}
-                    </span>
-                  ) : null}
-                  {item.description ? (
-                    <p className="max-w-[52ch] text-small text-ink-muted">{item.description}</p>
-                  ) : null}
                 </li>
               ))}
             </ul>
@@ -130,11 +155,15 @@ export function CateringView({ intro, sections, terms, contact, location }: Prop
           <h2 id="catering-order-heading" className="text-display-2">
             {copy.catering.howTo}
           </h2>
-          <ul className="grid max-w-[60ch] list-disc gap-2 ps-5 text-lg">
-            {terms.map((term) => (
-              <li key={term}>{term}</li>
-            ))}
-          </ul>
+          {terms.length > 0 && (
+            <ul className="grid max-w-[60ch] list-disc gap-2 ps-5 text-lg">
+              {terms.map((term, i) => (
+                <li key={i} className="wrap-anywhere">
+                  {term}
+                </li>
+              ))}
+            </ul>
+          )}
           {location?.addressLines.length ? (
             <address className="grid not-italic">
               <span className="label text-red-text">{copy.location.address}</span>

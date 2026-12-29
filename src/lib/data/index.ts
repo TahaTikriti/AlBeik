@@ -13,6 +13,8 @@
  *   ever get published documents; `draft: true` (draft mode) shows drafts.
  * - Items with `available: false` are never shown.
  */
+import { toCatering } from './catering'
+import { editedMetadata, type PageKey } from '@/lib/seo/pages'
 import type { Where } from 'payload'
 import { cache } from 'react'
 
@@ -182,10 +184,18 @@ export async function getAboutPageData(): Promise<AboutPageData> {
   }
 }
 
-// TODO(cms): a Catering collection; the client's catering menu is the
-// source in both modes today (src/seed/catering.ts).
+// The raw globals are staff-only. Only mapped public fields leave these server loaders.
+const cateringDoc = cache(async () => (await getPayloadClient()).findGlobal({slug:'catering',depth:1,overrideAccess:true}))
+const pageSEO = cache(async () => (await getPayloadClient()).findGlobal({slug:'page-seo',depth:1,overrideAccess:true}))
+
 export async function getCateringPageData(): Promise<CateringPageData> {
-  return demoCatering()
+  return cmsEnabled ? toCatering(await cateringDoc()) : demoCatering()
+}
+
+export async function getPageMetadata(site:SiteVM,page:PageKey){
+  if(page==='catering'&&!site.showCatering)return {}
+  const fields=!cmsEnabled?undefined:page==='catering'?(await cateringDoc()).seo:(await pageSEO())[page]
+  return editedMetadata(site,page,fields)
 }
 
 export async function getLocationPageData(): Promise<LocationPageData> {

@@ -105,11 +105,15 @@ export interface Config {
     homepage: Homepage;
     about: About;
     'site-settings': SiteSetting;
+    catering: Catering;
+    'page-seo': PageSeo;
   };
   globalsSelect: {
     homepage: HomepageSelect<false> | HomepageSelect<true>;
     about: AboutSelect<false> | AboutSelect<true>;
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+    catering: CateringSelect<false> | CateringSelect<true>;
+    'page-seo': PageSeoSelect<false> | PageSeoSelect<true>;
   };
   locale: null;
   widgets: {
@@ -872,6 +876,138 @@ export interface SiteSetting {
   createdAt?: string | null;
 }
 /**
+ * Drag sections and items to reorder them. Save updates the catering menu only. Owners and managers control visibility in Site settings → General.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "catering".
+ */
+export interface Catering {
+  id: number;
+  sections?:
+    | {
+        title: string;
+        note?: string | null;
+        hidden?: boolean | null;
+        items?:
+          | {
+              name: string;
+              /**
+               * Uncheck to hide this item without deleting it.
+               */
+              available?: boolean | null;
+              price: number;
+              /**
+               * Leave blank for the whole item.
+               */
+              unit?: ('each' | 'per person' | 'per portion' | 'per tray' | 'per box' | 'per dozen') | null;
+              serving?: string | null;
+              description?: string | null;
+              tag?: ('vegan' | 'vegetarian') | null;
+              image?: (number | null) | Media;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  intro?: string | null;
+  leadTime?: string | null;
+  /**
+   * Leave blank to use the restaurant phone.
+   */
+  phone?: string | null;
+  email?: string | null;
+  terms?:
+    | {
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  seo?: {
+    /**
+     * Include the business name. Leave blank for the automatic title.
+     */
+    title?: string | null;
+    /**
+     * Summarize this page for someone searching nearby. Leave blank to use the default.
+     */
+    description?: string | null;
+    /**
+     * Use a 1200 × 630 photo. Otherwise the site sharing image is used.
+     */
+    image?: (number | null) | Media;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * Search results and link previews. Edit catering in Catering → SEO. Individual dishes use their name, description and photo.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "page-seo".
+ */
+export interface PageSeo {
+  id: number;
+  home?: {
+    /**
+     * Include the business name. Leave blank for the automatic title.
+     */
+    title?: string | null;
+    /**
+     * Summarize this page for someone searching nearby. Leave blank to use the default.
+     */
+    description?: string | null;
+    /**
+     * Use a 1200 × 630 photo. Otherwise the site sharing image is used.
+     */
+    image?: (number | null) | Media;
+  };
+  menu?: {
+    /**
+     * Include the business name. Leave blank for the automatic title.
+     */
+    title?: string | null;
+    /**
+     * Summarize this page for someone searching nearby. Leave blank to use the default.
+     */
+    description?: string | null;
+    /**
+     * Use a 1200 × 630 photo. Otherwise the site sharing image is used.
+     */
+    image?: (number | null) | Media;
+  };
+  story?: {
+    /**
+     * Include the business name. Leave blank for the automatic title.
+     */
+    title?: string | null;
+    /**
+     * Summarize this page for someone searching nearby. Leave blank to use the default.
+     */
+    description?: string | null;
+    /**
+     * Use a 1200 × 630 photo. Otherwise the site sharing image is used.
+     */
+    image?: (number | null) | Media;
+  };
+  visit?: {
+    /**
+     * Include the business name. Leave blank for the automatic title.
+     */
+    title?: string | null;
+    /**
+     * Summarize this page for someone searching nearby. Leave blank to use the default.
+     */
+    description?: string | null;
+    /**
+     * Use a 1200 × 630 photo. Otherwise the site sharing image is used.
+     */
+    image?: (number | null) | Media;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "homepage_select".
  */
@@ -974,6 +1110,90 @@ export interface SiteSettingsSelect<T extends boolean = true> {
     | {
         defaultDescription?: T;
         ogImage?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "catering_select".
+ */
+export interface CateringSelect<T extends boolean = true> {
+  sections?:
+    | T
+    | {
+        title?: T;
+        note?: T;
+        hidden?: T;
+        items?:
+          | T
+          | {
+              name?: T;
+              available?: T;
+              price?: T;
+              unit?: T;
+              serving?: T;
+              description?: T;
+              tag?: T;
+              image?: T;
+              id?: T;
+            };
+        id?: T;
+      };
+  intro?: T;
+  leadTime?: T;
+  phone?: T;
+  email?: T;
+  terms?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "page-seo_select".
+ */
+export interface PageSeoSelect<T extends boolean = true> {
+  home?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+      };
+  menu?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+      };
+  story?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+      };
+  visit?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
       };
   updatedAt?: T;
   createdAt?: T;
