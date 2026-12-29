@@ -43,7 +43,7 @@ On deploy, every line except `DATABASE_URL_UNPOOLED` is uploaded as a Worker sec
 
 ## Deploying
 
-You need Node 22.19 or newer, pnpm, and `pnpm exec wrangler login` once.
+You need Node 22.19 or newer (the script switches to your newest nvm version if the default is older), pnpm, and `pnpm exec wrangler login` once.
 
 ```
 pnpm deploy:test          # scripts/deploy.sh test
@@ -84,4 +84,26 @@ The albeik.us zone is on this Cloudflare account (Free plan). Since 24 December 
 
 ## Vercel
 
-The old Vercel project `albeik-us` is kept only because Neon was created through Vercel's integration, so the database is billed and managed there. Its git deployments should stay switched off (Settings → Git → Disconnect), so pushes don't rebuild it. To leave Vercel entirely, transfer the Neon project to a Neon account of its own (Neon console → project settings → transfer). The database address stays the same.
+The old Vercel project `albeik-us` is kept only because Neon was created through Vercel's integration, so the live database (Neon project `albeik-db`) is billed and managed there. Its git deployments should stay switched off (Settings → Git → Disconnect), so pushes don't rebuild it.
+
+**Don't delete the database in Vercel or uninstall the Neon integration there: either one deletes the live database.** Neon keeps a deleted project for 7 days, but it can only be recovered while the integration is still installed.
+
+### Free plan limits and backups
+
+The database is on Neon's Free plan (checked 29 December 2026). The plan is changed in Vercel, not in Neon.
+
+- **Compute: 100 CU-hours a month**, reset on the 1st (December 2026 had used 28 by the 29th). When they run out, Neon suspends the database until the next month or an upgrade, and everything that needs it fails, including the admin. The payment-recovery cron reads the database every minute for 13 hours a day, and Neon only sleeps after 5 idle minutes, so that job alone uses about 3.3 CU-hours a day, roughly 100 a month. **Expect a full month to reach the Free limit.** Neon's Launch plan has no monthly limit or minimum fee; the same use costs about $11 a month ($0.106 per CU-hour).
+- **Network transfer: 5 GB a month.** Running out suspends the database the same way.
+- **Storage: 1 GB.** When it's full, the database can be read but not written to.
+- **Backups: Neon can only rewind the last 6 hours**, and Free allows one manual snapshot and no schedule. Before a production deploy with migrations, take a snapshot: Neon console → `albeik-db` → Backup & Restore → Create. The one from 29 December 2026 fills the Free slot, so it has to be deleted before taking another. Launch allows 100 snapshots and up to 7 days of rewind.
+
+### Leaving Vercel
+
+Neon [can't transfer a project out of a Vercel-managed organization](https://neon.com/docs/guides/vercel-managed-integration#move-a-database-to-a-neon-managed-organization). The data has to be copied into a new Neon project, which has a **new address**:
+
+1. In Neon, create or switch to an organization that isn't the `Vercel: …` one.
+2. Note the admin's Online ordering setting, set it to Off, and stop editing in the admin until step 5 is done. Anything saved after the copy starts stays in the old database.
+3. Copy the data from the old database's direct address, with **Import data** on Neon's Projects page or with `pg_dump` and `pg_restore`. Import data puts the copy on a branch named `import`: make that the default branch.
+4. In Cloudflare, make a Hyperdrive for the new direct address (caching off). Put its ID in both places in `wrangler.jsonc` (production and `env.test`) and commit. Set `DATABASE_URL` and `DATABASE_URL_UNPOOLED` to the new addresses in both `.env.cloudflare.*` files.
+5. Deploy both copies (`pnpm deploy:production`, `pnpm deploy:test`). Check the admin, the menu and a test order, then set Online ordering back to what it was. From here, rolling back to an older deployment goes back to the old database.
+6. Once the new database has run well for a while, delete the old one in Vercel, then the `albeik-us` project.

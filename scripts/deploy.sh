@@ -17,6 +17,15 @@ if [ -n "$(git -C "$root" status --porcelain --untracked-files=no)" ]; then
   echo "Note: uncommitted changes are not deployed; deploying $(git -C "$root" log -1 --format='%h %s')."
 fi
 
+# Wrangler refuses an older Node, and would do so only after the migrations have
+# run, so check first. Uses the newest nvm version if the default is too old.
+node_ok() { node -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a > 22 || (a === 22 && b >= 19) ? 0 : 1)'; }
+if ! node_ok; then
+  newest=$(ls -d "$HOME"/.nvm/versions/node/v*/bin 2>/dev/null | sort -V | tail -1 || true)
+  [ -z "$newest" ] || export PATH="$newest:$PATH"
+fi
+node_ok || { echo "Deploying needs Node 22.19 or newer; this is $(node -v)." >&2; exit 1; }
+
 work=$(mktemp -d)
 build="$work/albeik"
 git -C "$root" worktree add --quiet --detach "$build" HEAD
